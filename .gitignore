@@ -1,0 +1,9 @@
+node_modules/
+/dist/
+/build/
+/.mygo/
+/devbox
+/devbox.exe
+/src/mygo.ts
+mygo_windows_*.syso
+.DS_Store

@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><title>devbox</title><link rel="stylesheet" href="./src/style.css"/></head>
+<body><main>
+<header><div class="logo">D</div><div><h1>devbox</h1><p>Go 的能力，Web 的界面。</p></div><span class="badge">macOS · WebView</span></header>
+<section class="card"><div class="heading"><span class="number">01</span><h2>调用 Go 方法</h2><span class="tag">Typed IPC</span></div>
+<form id="greet"><label for="name">你的名字</label><div class="row"><input id="name" value="Developer" autocomplete="off" maxlength="100"/><button type="submit">发送问候 ↗</button></div></form>
+<p id="greeting" class="response" aria-live="polite">输入名字，试试从 TypeScript 调用 Go。</p></section>
+<section class="card"><div class="heading"><span class="number">02</span><h2>流式数据通道</h2><span class="tag">Channel&lt;string&gt;</span></div>
+<p class="description">Go 每 150ms 推送一条日志。停止会关闭 Channel，并取消后端任务。</p>
+<div class="row controls"><button id="start">开始输出</button><button id="stop" class="secondary" disabled>停止</button><span id="status" role="status">等待开始</span></div>
+<pre id="output" aria-label="流式日志">准备就绪。点击「开始输出」查看来自 Go 的消息。</pre>
+<p class="footnote">这是流式传输与取消示例；当前数据量不会触发背压阈值。</p></section>
+<footer><span id="info">正在连接 Go…</span><span>Go event · <time id="clock">--:--:--</time></span></footer>
+</main><script type="module" src="./src/main.ts"></script></body></html>
