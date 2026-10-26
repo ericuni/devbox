@@ -10,7 +10,7 @@
 <button class="nav-item" data-tool="yaml" aria-controls="yaml-panel"><span class="nav-icon" aria-hidden="true">⇄</span>JSON ↔ YAML</button>
 <button class="nav-item" data-tool="diff" aria-controls="diff-panel"><span class="nav-icon" aria-hidden="true">±</span>JSON Diff</button>
 </nav>
-<div class="sidebar-footer"><span>本地处理 · 无需上传</span><time id="clock">--:--:--</time></div>
+<div class="sidebar-footer"><span>本地处理 · 无需上传</span><button id="copy-clock" class="clock-copy" type="button" title="点击复制时间" aria-label="复制当前显示的时间"><time id="clock">--:--:--</time></button><button id="copy-timestamp" class="clock-copy" type="button" title="点击复制时间戳 (秒)" aria-label="复制当前显示的 Unix 时间戳 (秒)">Unix 秒: <span id="timestamp">—</span></button><span id="clock-copy-status" role="status" aria-live="polite"></span></div>
 </aside>
 <main>
 <header class="page-header"><h1 id="page-title">JSON 格式化</h1><span class="badge">devbox</span></header>

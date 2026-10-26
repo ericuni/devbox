@@ -3,7 +3,6 @@ package main
 import (
 	"log"
 	"runtime"
-	"time"
 
 	"github.com/egoist/mygo"
 )
@@ -11,6 +10,11 @@ import (
 // DemoService is callable from the frontend: `mygo generate` turns its methods
 // into typed TypeScript functions in src/mygo.ts.
 type DemoService struct{}
+
+// CopyText writes text to the native system clipboard.
+func (DemoService) CopyText(text string) {
+	mygo.Clipboard.WriteText(text)
+}
 
 // SystemInfo describes the machine the app runs on.
 type SystemInfo struct {
@@ -24,16 +28,13 @@ func (DemoService) Info() SystemInfo {
 	return SystemInfo{OS: runtime.GOOS, Arch: runtime.GOARCH, GoVersion: runtime.Version()}
 }
 
-// Tick is sent to the page every second.
-var Tick = mygo.NewEvent[time.Time]("tick")
-
 func main() {
 	const where = "main"
 	mygo.Bind(DemoService{})
 	mygo.Bind(JSONTool{})
 
 	mygo.App.WhenReady(func() {
-		win := mygo.NewWindow(mygo.WindowOptions{
+		mygo.NewWindow(mygo.WindowOptions{
 			Title:           "devbox",
 			Width:           960,
 			Height:          640,
@@ -46,15 +47,6 @@ func main() {
 			// embedded by `mygo build` otherwise (see mygo.json).
 			URL: "/",
 		})
-		go func() {
-			ticker := time.NewTicker(time.Second)
-			defer ticker.Stop()
-			for t := range ticker.C {
-				if Tick.Emit(win, t) != nil {
-					return // the window was closed
-				}
-			}
-		}()
 	})
 	if err := mygo.App.Run(); err != nil {
 		log.Fatalf("[%s] app failed, err=%+v", where, err)
