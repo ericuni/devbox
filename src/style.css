@@ -96,3 +96,21 @@ footer { padding: 9px 22px; color: var(--muted); font-size: 10px; flex-shrink: 0
 .sidebar-footer .clock-copy { align-self: flex-start; background: transparent; color: inherit; padding: 3px 5px; margin: -3px -5px; font: inherit; text-align: left; }
 .sidebar-footer .clock-copy:hover { background: var(--hover); color: var(--text); filter: none; }
 #clock-copy-status { min-height: 14px; color: var(--accent); }
+.editor-heading { display: flex; align-items: center; gap: 6px; min-height: 28px; flex-shrink: 0; }
+.editor-heading > :first-child { margin-right: auto; }
+.editor-action { padding: 4px 9px; font-size: 11px; }
+.editor-action:disabled { opacity: .4; cursor: default; }
+.copy-feedback { color: var(--muted); font-size: 11px; }
+.editor-search { display: flex; gap: 5px; align-items: center; flex-shrink: 0; }
+.editor-search input { flex: 1; width: 0; padding: 6px 8px !important; font-size: 11px; }
+.search-count { color: var(--muted); font: 11px ui-monospace, monospace; white-space: nowrap; }
+.editor-surface { flex: 1; min-height: 0; position: relative; background: var(--editor); border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+.editor-surface textarea, .editor-highlight { position: absolute; inset: 0; border: 0; border-radius: 0; margin: 0; padding: 16px; font: 13px/1.65 ui-monospace, SFMono-Regular, Menlo, monospace; tab-size: 2; white-space: pre; letter-spacing: normal; }
+.editor-surface textarea { height: 100%; background: transparent; z-index: 1; }
+.editor-highlight { color: transparent; overflow: hidden; pointer-events: none; }
+mark { background: #ffdc66; color: #27272d; border-radius: 2px; }
+mark.current-match { background: #ffac47; outline: 1px solid #b26a00; }
+.editor-highlight mark { color: transparent; }
+.editor-surface:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.editor-surface textarea:focus-visible { outline: none; }
+.diff-results > .editor-heading, .diff-results > .editor-search { padding: 6px 10px; }

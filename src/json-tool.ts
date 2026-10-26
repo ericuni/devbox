@@ -1,3 +1,4 @@
+import { setEditorValue } from "./editor-value";
 import { JSONTool } from "./mygo";
 import { formatJSON } from "./json-format";
 
@@ -13,7 +14,7 @@ let timer: ReturnType<typeof setTimeout> | undefined;
 async function render() {
   clearTimeout(timer);
   const current = ++revision;
-  result.value = "";
+  setEditorValue(result, "");
   status.classList.remove("error");
   if (!source.value.trim()) {
     status.textContent = "请输入 JSON, 点击格式化 / 查询.";
@@ -24,7 +25,7 @@ async function render() {
     const formatted = formatJSON(source.value, sortKeys.checked, nested.checked);
     const output = query.value === "" ? formatted : await JSONTool.query(formatted, query.value);
     if (current !== revision) return;
-    result.value = output;
+    setEditorValue(result, output);
     status.textContent = output === "" ? "查询完成, 无结果." : "处理完成. 原始输入已保留.";
   } catch (error) {
     if (current !== revision) return;
@@ -41,7 +42,7 @@ for (const input of [source, query]) {
   input.addEventListener("input", () => {
     ++revision;
     clearTimeout(timer);
-    result.value = "";
+    setEditorValue(result, "");
     status.classList.remove("error");
     status.textContent = "等待处理…";
     timer = setTimeout(() => void render(), 350);

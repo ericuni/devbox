@@ -11,6 +11,7 @@ let timer: ReturnType<typeof setTimeout> | undefined;
 function clearResults() {
   rows.replaceChildren();
   results.hidden = true;
+  results.dispatchEvent(new Event("editor-update"));
   status.classList.remove("error");
 }
 function render() {
@@ -36,6 +37,7 @@ function render() {
       fragment.append(row);
     }
     rows.append(fragment);
+    results.dispatchEvent(new Event("editor-update"));
     results.hidden = differences.length === 0;
     status.textContent = differences.length === 0 ? "两份 JSON 结构和值一致."
       : `${truncated ? "差异超过 1000 项, 仅展示前 1000 项. " : ""}新增 ${counts.added} 项 · 删除 ${counts.removed} 项 · 修改 ${counts.changed} 项`;
@@ -56,5 +58,7 @@ nested.addEventListener("change", render);
 document.querySelector("#diff-form")!.addEventListener("submit", event => { event.preventDefault(); render(); });
 document.querySelector("#diff-swap")!.addEventListener("click", () => {
   [left.value, right.value] = [right.value, left.value];
+  left.dispatchEvent(new Event("editor-update"));
+  right.dispatchEvent(new Event("editor-update"));
   render();
 });

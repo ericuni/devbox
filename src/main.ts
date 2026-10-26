@@ -3,7 +3,9 @@ import "./yaml-tool";
 import "./diff-tool";
 import "./navigation";
 import { DemoService } from "./mygo";
-import { isMyGo } from "mygo-runtime";
+import { copyText } from "./clipboard";
+import { initEditorTools } from "./editor-tools";
+initEditorTools();
 const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
 const clock = $<HTMLTimeElement>("#clock");
 const timestamp = $("#timestamp");
@@ -20,8 +22,7 @@ for (const [selector, value, label] of [
     clearTimeout(copyTimer);
     copyStatus.textContent = "正在复制…";
     try {
-      if (isMyGo()) await DemoService.copyText(text);
-      else await navigator.clipboard.writeText(text);
+      await copyText(text);
       if (current !== copyRevision) return;
       copyStatus.textContent = `${label}已复制`;
     } catch {

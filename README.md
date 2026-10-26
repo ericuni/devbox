@@ -36,17 +36,11 @@ open build/darwin-arm64/devbox.app
 
 ### JSON ↔ YAML
 
-- JSON ↔ YAML: 在 TS 前端本地转换, 支持自动转换, 方向切换和反向转换结果. 保留大整数, 十进制数字精度和键顺序; JSON 输出为严格 JSON, YAML 使用 1.2. YAML 注释不进入 JSON; 多文档, 重复键, 非字符串键, 循环引用及非有限数会报错. 别名展开最多访问 100000 个节点, 最大深度 256.
+- JSON ↔ YAML: 默认 YAML → JSON, 在 TS 前端本地转换, 支持自动转换, 方向切换和反向转换结果. 保留大整数, 十进制数字精度和键顺序; JSON 输出为严格 JSON, YAML 使用 1.2. YAML 注释不进入 JSON; 多文档, 重复键, 非字符串键, 循环引用及非有限数会报错. 别名展开最多访问 100000 个节点, 最大深度 256.
 
 ### JSON Diff
 
 - JSON Diff: TS 前端结构比较, 忽略对象键顺序, 数组按下标比较. 展示新增, 删除, 修改及 jq 路径和左右值, 支持自动比较, 交换左右和可撤销的嵌套解析. 数字按精确十进制值比较, 不丢失大整数精度. 重复键会报错, 差异最多展示 1000 项并提示截断.
-
-### 界面
-
-- DevToys 风格布局: 左侧工具目录不分类, 右侧为配置和自适应双栏编辑区. 支持系统明暗主题, 切换工具保留各自输入和选项.
-- 页脚展示系统信息.
-- TS 读取本机时间, 每秒更新本地时钟和 Unix 时间戳 (秒), 无需 Go 事件推送. 单击时间或时间戳可复制当前显示值, 并提示复制结果.
 
 ## 文件
 
@@ -55,6 +49,7 @@ open build/darwin-arm64/devbox.app
 - `src/json-format.ts`, `src/json-tool.ts`: JSON 格式化及 jq 查询界面.
 - `src/json-yaml.ts`, `src/yaml-tool.ts`: JSON 与 YAML 转换及界面.
 - `src/json-diff.ts`, `src/diff-tool.ts`: JSON 结构比较及差异界面.
+- `src/editor-tools.ts`, `src/text-search.ts`, `src/editor-value.ts`, `src/clipboard.ts`: 编辑区复制, 搜索高亮及更新同步.
 - `json.go`: jq 查询后端.
 - `mygo.config.ts`: 应用名称, 标识符, 开发与打包配置.
 - `vite.config.ts`, `tsconfig.json`: 前端工具配置.
