@@ -2,13 +2,16 @@
 <html lang="zh-CN"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><title>devbox</title><link rel="stylesheet" href="./src/style.css"/></head>
 <body><main>
 <header><div class="logo">D</div><div><h1>devbox</h1><p>Go 的能力，Web 的界面。</p></div><span class="badge">macOS · WebView</span></header>
-<section class="card"><div class="heading"><span class="number">01</span><h2>调用 Go 方法</h2><span class="tag">Typed IPC</span></div>
-<form id="greet"><label for="name">你的名字</label><div class="row"><input id="name" value="Developer" autocomplete="off" maxlength="100"/><button type="submit">发送问候 ↗</button></div></form>
-<p id="greeting" class="response" aria-live="polite">输入名字，试试从 TypeScript 调用 Go。</p></section>
-<section class="card"><div class="heading"><span class="number">02</span><h2>流式数据通道</h2><span class="tag">Channel&lt;string&gt;</span></div>
-<p class="description">Go 每 150ms 推送一条日志。停止会关闭 Channel，并取消后端任务。</p>
-<div class="row controls"><button id="start">开始输出</button><button id="stop" class="secondary" disabled>停止</button><span id="status" role="status">等待开始</span></div>
-<pre id="output" aria-label="流式日志">准备就绪。点击「开始输出」查看来自 Go 的消息。</pre>
-<p class="footnote">这是流式传输与取消示例；当前数据量不会触发背压阈值。</p></section>
+<section class="card json-tool" aria-labelledby="json-title">
+<div class="heading"><span class="number">JSON</span><h2 id="json-title">JSON 格式化与查询</h2><span class="tag">jq</span></div>
+<p class="description">保留原始输入. 勾选项实时生效, 取消后恢复. 嵌套解析将字符串中的 JSON 对象或数组递归展开.</p>
+<form id="json-form">
+<div class="row json-options"><label><input id="json-sort" type="checkbox"/> 按对象键排序</label><label><input id="json-nested" type="checkbox"/> 嵌套解析</label></div>
+<label for="json-query">jq 表达式 (留空仅格式化)</label>
+<div class="row"><input id="json-query" placeholder='.users[] | select(.active) | .name' spellcheck="false" autocomplete="off"/><button type="submit">格式化 / 查询</button><button id="json-reset" type="button" class="secondary">重置选项</button></div>
+<p class="footnote">先嵌套解析, 再执行查询. jq 结果对象的键由引擎排序; 清空查询可恢复原文键顺序. 多条结果逐条输出.</p>
+<div class="json-editors"><div><label for="json-source">原始 JSON</label><textarea id="json-source" spellcheck="false" placeholder="粘贴 JSON..."></textarea></div><div><label for="json-result">处理结果</label><textarea id="json-result" readonly spellcheck="false" placeholder="格式化结果显示在这里"></textarea></div></div>
+<p id="json-status" role="status" aria-live="polite">请输入 JSON, 点击格式化 / 查询.</p>
+</form></section>
 <footer><span id="info">正在连接 Go…</span><span>Go event · <time id="clock">--:--:--</time></span></footer>
 </main><script type="module" src="./src/main.ts"></script></body></html>

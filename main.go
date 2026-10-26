@@ -1,8 +1,6 @@
 package main
 
 import (
-	"context"
-	"fmt"
 	"log"
 	"runtime"
 	"time"
@@ -10,17 +8,9 @@ import (
 	"github.com/egoist/mygo"
 )
 
-// Greeter is callable from the frontend: `mygo generate` turns its methods
+// DemoService is callable from the frontend: `mygo generate` turns its methods
 // into typed TypeScript functions in src/mygo.ts.
-type Greeter struct{}
-
-// Greet returns a greeting for name.
-func (Greeter) Greet(name string) string {
-	if name == "" {
-		name = "stranger"
-	}
-	return "Hello, " + name + "! This message comes from Go."
-}
+type DemoService struct{}
 
 // SystemInfo describes the machine the app runs on.
 type SystemInfo struct {
@@ -30,25 +20,8 @@ type SystemInfo struct {
 }
 
 // Info returns information about the system.
-func (Greeter) Info() SystemInfo {
+func (DemoService) Info() SystemInfo {
 	return SystemInfo{OS: runtime.GOOS, Arch: runtime.GOARCH, GoVersion: runtime.Version()}
-}
-
-// Stream sends logs until completion or cancellation.
-func (Greeter) Stream(ctx context.Context, lines *mygo.Channel[string]) error {
-	ticker := time.NewTicker(150 * time.Millisecond)
-	defer ticker.Stop()
-	for i := 1; i <= 40; i++ {
-		select {
-		case <-ctx.Done():
-			return ctx.Err()
-		case now := <-ticker.C:
-			if err := lines.Send(fmt.Sprintf("%s  [%02d/40]  Go → Channel → WebView", now.Format("15:04:05.000"), i)); err != nil {
-				return err
-			}
-		}
-	}
-	return nil
 }
 
 // Tick is sent to the page every second.
@@ -56,7 +29,8 @@ var Tick = mygo.NewEvent[time.Time]("tick")
 
 func main() {
 	const where = "main"
-	mygo.Bind(Greeter{})
+	mygo.Bind(DemoService{})
+	mygo.Bind(JSONTool{})
 
 	mygo.App.WhenReady(func() {
 		win := mygo.NewWindow(mygo.WindowOptions{

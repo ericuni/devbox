@@ -27,15 +27,16 @@ open build/darwin-arm64/devbox.app
 
 ## 功能
 
-- TypeScript 调用 Go 方法，展示问候和系统信息。
+- JSON 格式化: 在 TS 前端完成格式化、排序与嵌套解析, 无需 Go 调用. 双栏输入/结果, 保留原文与大整数精度, 输入后自动刷新. 使用 jsonc-parser 的语法树和原文片段输出, 保留数字形式键的顺序; 严格拒绝注释和尾随逗号.
+- 可勾选对象键排序和嵌套解析. 排序递归作用于对象, 不改变数组顺序; 嵌套解析递归展开字符串中的合法 JSON 对象/数组, 普通字符串和标量字符串保持不变. 取消勾选从原文重新计算, 重置选项同时清空 jq 表达式.
+- jq 查询: 以 JSON 字符串调用 Go, 由 [gojq](https://github.com/itchyny/gojq) 执行, 无需安装 jq. 例如 `.users[] | select(.active) | .name`, `map(.price) | add`. 先嵌套解析再查询, 多结果换行分隔, 无结果显示明确提示. 查询结果对象的键由 gojq 排序, 清空查询后恢复原文键顺序. gojq 与原版 jq 存在部分正则等兼容差异.
+- jq 执行限制为 2 秒、10000 条结果、4 MiB 输出; JSON 最大处理深度为 256 层. 错误不会覆盖原始输入.
+- 页脚展示系统信息。
 - Go typed event 每秒更新时钟。
-- Go Channel 每 150ms 发送一条日志，共 40 条。
-- 停止按钮关闭 Channel 并取消后端任务，支持重新开始。
-- 当前数据量仅演示流式调用和取消，不触发背压阈值。
 
 ## 文件
 
-- `main.go`：Go 服务、Channel、事件和窗口。
+- `main.go`：Go 服务、事件和窗口。
 - `index.html`、`src/main.ts`、`src/style.css`：前端源码。
 - `mygo.config.ts`：应用名称、标识符、开发与打包配置。
 - `vite.config.ts`、`tsconfig.json`：前端工具配置。
@@ -51,8 +52,10 @@ open build/darwin-arm64/devbox.app
 ```sh
 bun run generate
 bun run typecheck
-CGO_ENABLED=0 GOFLAGS=-buildvcs=false go test ./...
+IS_UNIT_TEST_ENV=1 go test -gcflags="all=-l -N" ./...
+bun test
+bun run build:web
 GOFLAGS=-buildvcs=false go run github.com/egoist/mygo/cmd/mygo vet .
 ```
 
-项目目前没有独立单元测试，`go test` 用于检查包构建。
+Go 测试覆盖 jq 查询、精度及错误/取消处理. Bun 测试覆盖 TS 格式化、键顺序、数字精度、递归解析、严格语法校验, 以及前端勾选恢复、重置、仅查询调用 Go 和异步响应竞态.
