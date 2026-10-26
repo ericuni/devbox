@@ -36,6 +36,8 @@ func (JSONTool) Query(ctx context.Context, source string, query string) (string,
 	defer cancel()
 	iter := code.RunWithContext(ctx, input)
 	var output strings.Builder
+	// jq 查询可以产生零个或多个结果, 例如 .users[], 因此需要循环读取迭代器直到结束.
+	// 每次 Next 返回一个完整结果, 数组也算一个结果, 并非遍历结果中的字段或元素.
 	for count := 0; ; count++ {
 		value, ok := iter.Next()
 		if !ok {
