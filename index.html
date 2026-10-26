@@ -1,17 +1,39 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><title>devbox</title><link rel="stylesheet" href="./src/style.css"/></head>
-<body><main>
-<header><div class="logo">D</div><div><h1>devbox</h1><p>Go 的能力，Web 的界面。</p></div><span class="badge">macOS · WebView</span></header>
-<section class="card json-tool" aria-labelledby="json-title">
-<div class="heading"><span class="number">JSON</span><h2 id="json-title">JSON 格式化与查询</h2><span class="tag">jq</span></div>
-<p class="description">保留原始输入. 勾选项实时生效, 取消后恢复. 嵌套解析将字符串中的 JSON 对象或数组递归展开.</p>
-<form id="json-form">
-<div class="row json-options"><label><input id="json-sort" type="checkbox"/> 按对象键排序</label><label><input id="json-nested" type="checkbox"/> 嵌套解析</label></div>
-<label for="json-query">jq 表达式 (留空仅格式化)</label>
-<div class="row"><input id="json-query" placeholder='.users[] | select(.active) | .name' spellcheck="false" autocomplete="off"/><button type="submit">格式化 / 查询</button><button id="json-reset" type="button" class="secondary">重置选项</button></div>
-<p class="footnote">先嵌套解析, 再执行查询. jq 结果对象的键由引擎排序; 清空查询可恢复原文键顺序. 多条结果逐条输出.</p>
-<div class="json-editors"><div><label for="json-source">原始 JSON</label><textarea id="json-source" spellcheck="false" placeholder="粘贴 JSON..."></textarea></div><div><label for="json-result">处理结果</label><textarea id="json-result" readonly spellcheck="false" placeholder="格式化结果显示在这里"></textarea></div></div>
-<p id="json-status" role="status" aria-live="polite">请输入 JSON, 点击格式化 / 查询.</p>
+<html lang="zh-CN">
+<head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><title>devbox</title><link rel="stylesheet" href="./src/style.css"/></head>
+<body>
+<div class="app-shell">
+<aside class="sidebar" aria-label="工具目录">
+<div class="brand"><span class="logo">D</span><span>devbox<small>开发者工具箱</small></span></div>
+<nav aria-label="工具">
+<button class="nav-item active" data-tool="json" aria-current="page" aria-controls="json-panel"><span class="nav-icon" aria-hidden="true">{ }</span>JSON 格式化</button>
+<button class="nav-item" data-tool="yaml" aria-controls="yaml-panel"><span class="nav-icon" aria-hidden="true">⇄</span>JSON ↔ YAML</button>
+</nav>
+<div class="sidebar-footer"><span>本地处理 · 无需上传</span><time id="clock">--:--:--</time></div>
+</aside>
+<main>
+<header class="page-header"><h1 id="page-title">JSON 格式化</h1><span class="badge">devbox</span></header>
+<div class="workspace">
+<section id="json-panel" class="tool-panel" aria-label="JSON 格式化">
+<form id="json-form" class="tool-form">
+<h2>配置</h2>
+<div class="settings-row"><span class="setting-label">格式选项</span><div class="json-options"><label><input id="json-sort" type="checkbox"/> 按对象键排序</label><label><input id="json-nested" type="checkbox"/> 嵌套解析</label><button id="json-reset" type="button" class="secondary">重置选项</button></div></div>
+<div class="query-row"><label for="json-query">jq 查询</label><input id="json-query" placeholder='.users[] | select(.active) | .name' spellcheck="false" autocomplete="off"/><button type="submit">格式化 / 查询</button></div>
+<details class="help"><summary>使用说明</summary><p>留空查询仅格式化. 取消勾选从原文恢复. 嵌套解析递归展开字符串中的 JSON 对象或数组, 然后执行查询. jq 结果对象的键由引擎排序, 清空查询可恢复原文键顺序. 多条结果逐条输出.</p></details>
+<div class="editors"><div class="editor"><label for="json-source">输入 JSON</label><textarea id="json-source" spellcheck="false" placeholder="粘贴 JSON..."></textarea></div><div class="editor"><label for="json-result">输出 JSON</label><textarea id="json-result" readonly spellcheck="false" placeholder="格式化结果显示在这里"></textarea></div></div>
+<p id="json-status" class="status" role="status" aria-live="polite">输入内容后自动格式化.</p>
 </form></section>
-<footer><span id="info">正在连接 Go…</span><span>Go event · <time id="clock">--:--:--</time></span></footer>
-</main><script type="module" src="./src/main.ts"></script></body></html>
+<section id="yaml-panel" class="tool-panel" aria-label="JSON 与 YAML 互转" hidden>
+<form id="yaml-form" class="tool-form">
+<h2>配置</h2>
+<div class="settings-row"><label for="yaml-direction" class="setting-label">转换方向</label><select id="yaml-direction"><option value="json-yaml">JSON → YAML</option><option value="yaml-json">YAML → JSON</option></select><button id="yaml-swap" type="button" class="secondary">反向转换结果</button><button type="submit">转换</button></div>
+<details class="help"><summary>使用说明</summary><p>支持单个 YAML 1.2 文档, 保留数字精度和键顺序. YAML 注释在转换为 JSON 后不保留. 不支持非字符串键、循环引用及 NaN / Infinity. 切换方向保留输入; “反向转换结果”将输出作为新的输入.</p></details>
+<div class="editors"><div class="editor"><label id="yaml-source-label" for="yaml-source">输入 JSON</label><textarea id="yaml-source" spellcheck="false" placeholder="粘贴 JSON..."></textarea></div><div class="editor"><label id="yaml-result-label" for="yaml-result">输出 YAML</label><textarea id="yaml-result" readonly spellcheck="false" placeholder="转换结果显示在这里"></textarea></div></div>
+<p id="yaml-status" class="status" role="status" aria-live="polite">输入内容后自动转换.</p>
+</form></section>
+</div>
+<footer><span id="info">本地开发工具</span></footer>
+</main>
+</div>
+<script type="module" src="./src/main.ts"></script>
+</body></html>

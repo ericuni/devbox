@@ -2,7 +2,7 @@ import { parseTree, printParseErrorCode, type Node, type ParseError } from "json
 
 const parseOptions = { disallowComments: true, allowTrailingComma: false, allowEmptyContent: false };
 
-function parse(source: string): Node {
+export function parseJSON(source: string): Node {
   const errors: ParseError[] = [];
   const root = parseTree(source, errors, parseOptions);
   if (!root || errors.length) {
@@ -20,7 +20,7 @@ export function formatJSON(source: string, sortKeys = false, nested = false): st
     if (depth > 256) throw new Error("JSON 嵌套超过 256 层");
     if (node.type === "string" && nested) {
       let inner: Node | undefined;
-      try { inner = parse(node.value as string); } catch { /* Keep non-JSON strings unchanged. */ }
+      try { inner = parseJSON(node.value as string); } catch { /* Keep non-JSON strings unchanged. */ }
       if (inner?.type === "object" || inner?.type === "array") {
         return render(inner, node.value as string, level, depth + 1);
       }
@@ -48,5 +48,5 @@ export function formatJSON(source: string, sortKeys = false, nested = false): st
     });
     return open + "\n" + lines.join(",\n") + "\n" + "  ".repeat(level) + close;
   }
-  return render(parse(source), source, 0, 0);
+  return render(parseJSON(source), source, 0, 0);
 }

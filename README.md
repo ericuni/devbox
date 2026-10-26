@@ -27,6 +27,9 @@ open build/darwin-arm64/devbox.app
 
 ## 功能
 
+- DevToys 风格布局: 左侧工具目录不分类, 右侧为配置和自适应双栏编辑区. 支持系统明暗主题, 切换工具保留各自输入和选项.
+- JSON ↔ YAML: 在 TS 前端本地转换, 支持自动转换、方向切换和反向转换结果. 保留大整数、十进制数字精度和键顺序; JSON 输出为严格 JSON, YAML 使用 1.2. YAML 注释不进入 JSON; 多文档、重复键、非字符串键、循环引用及非有限数会报错. 别名展开最多访问 100000 个节点, 最大深度 256.
+
 - JSON 格式化: 在 TS 前端完成格式化、排序与嵌套解析, 无需 Go 调用. 双栏输入/结果, 保留原文与大整数精度, 输入后自动刷新. 使用 jsonc-parser 的语法树和原文片段输出, 保留数字形式键的顺序; 严格拒绝注释和尾随逗号.
 - 可勾选对象键排序和嵌套解析. 排序递归作用于对象, 不改变数组顺序; 嵌套解析递归展开字符串中的合法 JSON 对象/数组, 普通字符串和标量字符串保持不变. 取消勾选从原文重新计算, 重置选项同时清空 jq 表达式.
 - jq 查询: 以 JSON 字符串调用 Go, 由 [gojq](https://github.com/itchyny/gojq) 执行, 无需安装 jq. 例如 `.users[] | select(.active) | .name`, `map(.price) | add`. 先嵌套解析再查询, 多结果换行分隔, 无结果显示明确提示. 查询结果对象的键由 gojq 排序, 清空查询后恢复原文键顺序. gojq 与原版 jq 存在部分正则等兼容差异.
@@ -37,7 +40,10 @@ open build/darwin-arm64/devbox.app
 ## 文件
 
 - `main.go`：Go 服务、事件和窗口。
-- `index.html`、`src/main.ts`、`src/style.css`：前端源码。
+- `index.html`、`src/main.ts`、`src/style.css`、`src/navigation.ts`: 页面布局、主题和工具导航.
+- `src/json-format.ts`、`src/json-tool.ts`: JSON 格式化及 jq 查询界面.
+- `src/json-yaml.ts`、`src/yaml-tool.ts`: JSON 与 YAML 转换及界面.
+- `json.go`: jq 查询后端.
 - `mygo.config.ts`：应用名称、标识符、开发与打包配置。
 - `vite.config.ts`、`tsconfig.json`：前端工具配置。
 - `go.mod`、`go.sum`、`package.json`、`bun.lock`：依赖与校验/锁定信息。
@@ -58,4 +64,4 @@ bun run build:web
 GOFLAGS=-buildvcs=false go run github.com/egoist/mygo/cmd/mygo vet .
 ```
 
-Go 测试覆盖 jq 查询、精度及错误/取消处理. Bun 测试覆盖 TS 格式化、键顺序、数字精度、递归解析、严格语法校验, 以及前端勾选恢复、重置、仅查询调用 Go 和异步响应竞态.
+Go 测试覆盖 jq 查询、精度及错误/取消处理. Bun 测试覆盖 TS 格式化、键顺序、数字精度、递归解析、严格语法校验, JSON/YAML 互转及错误处理, 以及前端勾选恢复、重置、仅查询调用 Go 和异步响应竞态.
