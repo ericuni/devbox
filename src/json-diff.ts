@@ -54,7 +54,9 @@ export function diffJSON(left: string, right: string, nested = false): { differe
   const differences: JSONDifference[] = [];
   let truncated = false;
   const literal = (node: Node, text: string) => text.slice(node.offset, node.offset + node.length);
-  const childPath = (path: string, key: string) => path + "/" + key.replace(/~/g, "~0").replace(/\//g, "~1");
+  const childPath = (path: string, key: string) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(key)
+    ? (path === "." ? "." : path + ".") + key
+    : path + "[" + JSON.stringify(key) + "]";
   function compare(a: Node | undefined, b: Node | undefined, path: string) {
     if (truncated) return;
     if (a && b && a.type === b.type) {
@@ -68,7 +70,7 @@ export function diffJSON(left: string, right: string, nested = false): { differe
       }
       if (a.type === "array") {
         const l = a.children ?? [], r = b.children ?? [];
-        for (let i = 0; i < Math.max(l.length, r.length); i++) compare(l[i], r[i], childPath(path, String(i)));
+        for (let i = 0; i < Math.max(l.length, r.length); i++) compare(l[i], r[i], `${path}[${i}]`);
         return;
       }
       if (a.type === "number") {
@@ -78,10 +80,10 @@ export function diffJSON(left: string, right: string, nested = false): { differe
     if (differences.length >= 1000) { truncated = true; return; }
     differences.push({
       kind: !a ? "added" : !b ? "removed" : "changed", path,
-      left: a ? literal(a, before.text) : undefined,
-      right: b ? literal(b, after.text) : undefined,
+      left: a ? formatJSON(literal(a, before.text)) : undefined,
+      right: b ? formatJSON(literal(b, after.text)) : undefined,
     });
   }
-  compare(before.node, after.node, "");
+  compare(before.node, after.node, ".");
   return { differences, truncated };
 }

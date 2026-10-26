@@ -36,7 +36,7 @@
 <form id="diff-form" class="tool-form">
 <h2>配置</h2>
 <div class="settings-row"><span class="setting-label">比较选项</span><div class="json-options"><label><input id="diff-nested" type="checkbox"/> 嵌套解析</label><button id="diff-swap" type="button" class="secondary">交换左右</button><button type="submit">比较</button></div></div>
-<details class="help"><summary>使用说明</summary><p>忽略对象键顺序, 数组按下标比较. 勾选嵌套解析会递归展开两侧字符串中的 JSON 对象或数组; 取消勾选从原文重新比较. 数字按精确数值比较, 如 1 与 1.0 相同. 路径使用 JSON Pointer, / 表示层级, 键内的 ~ 和 / 分别显示为 ~0 和 ~1. 重复键会报错.</p></details>
+<details class="help"><summary>使用说明</summary><p>忽略对象键顺序, 数组按下标比较. 勾选嵌套解析会递归展开两侧字符串中的 JSON 对象或数组; 取消勾选从原文重新比较. 数字按精确数值比较, 如 1 与 1.0 相同. 路径使用 jq 语法, 如 .users[0].name, 特殊键使用 .["a/b"], 根节点为 <code>.</code>. 重复键会报错.</p></details>
 <div class="editors"><div class="editor"><label for="diff-left">左侧 JSON (原始)</label><textarea id="diff-left" spellcheck="false" placeholder="粘贴原始 JSON..."></textarea></div><div class="editor"><label for="diff-right">右侧 JSON (修改后)</label><textarea id="diff-right" spellcheck="false" placeholder="粘贴修改后的 JSON..."></textarea></div></div>
 <p id="diff-status" class="status" role="status" aria-live="polite">请输入左右两份 JSON.</p>
 <div id="diff-results" class="diff-results" role="region" aria-label="差异详情" tabindex="0" hidden><table><thead><tr><th scope="col">类型</th><th scope="col">路径</th><th scope="col">左侧值</th><th scope="col">右侧值</th></tr></thead><tbody id="diff-rows"></tbody></table></div>

@@ -26,7 +26,7 @@ function render() {
       counts[diff.kind]++;
       const row = document.createElement("tr");
       row.className = `diff-${diff.kind}`;
-      for (const text of [labels[diff.kind], diff.path === "" ? "(根节点)" : diff.path, diff.left ?? "(不存在)", diff.right ?? "(不存在)"]) {
+      for (const text of [labels[diff.kind], diff.path, diff.left ?? "(不存在)", diff.right ?? "(不存在)"]) {
         const cell = document.createElement("td");
         const value = document.createElement("pre");
         value.textContent = text;
