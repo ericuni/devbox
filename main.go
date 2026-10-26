@@ -7,12 +7,12 @@ import (
 	"github.com/egoist/mygo"
 )
 
-// DemoService is callable from the frontend: `mygo generate` turns its methods
+// DefaultService is callable from the frontend: `mygo generate` turns its methods
 // into typed TypeScript functions in src/mygo.ts.
-type DemoService struct{}
+type DefaultService struct{}
 
 // CopyText writes text to the native system clipboard.
-func (DemoService) CopyText(text string) {
+func (DefaultService) CopyText(text string) {
 	mygo.Clipboard.WriteText(text)
 }
 
@@ -24,13 +24,13 @@ type SystemInfo struct {
 }
 
 // Info returns information about the system.
-func (DemoService) Info() SystemInfo {
+func (DefaultService) Info() SystemInfo {
 	return SystemInfo{OS: runtime.GOOS, Arch: runtime.GOARCH, GoVersion: runtime.Version()}
 }
 
 func main() {
 	const where = "main"
-	mygo.Bind(DemoService{})
+	mygo.Bind(DefaultService{})
 	mygo.Bind(JSONTool{})
 
 	mygo.App.WhenReady(func() {

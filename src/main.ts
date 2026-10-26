@@ -2,7 +2,7 @@ import "./json-tool";
 import "./yaml-tool";
 import "./diff-tool";
 import "./navigation";
-import { DemoService } from "./mygo";
+import { DefaultService } from "./mygo";
 import { copyText } from "./clipboard";
 import { initEditorTools } from "./editor-tools";
 initEditorTools();
@@ -44,5 +44,5 @@ document.addEventListener("visibilitychange", () => {
   if (!document.hidden) updateClock();
 });
 try {
- const info = await DemoService.info(); $("#info").textContent = `${info.os}/${info.arch} · ${info.goVersion} · MyGo 0.5.5`;
+ const info = await DefaultService.info(); $("#info").textContent = `${info.os}/${info.arch} · ${info.goVersion} · MyGo 0.5.5`;
 } catch { $("#info").textContent = "本地模式 · jq 查询请使用桌面应用"; }
