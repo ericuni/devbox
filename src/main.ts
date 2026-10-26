@@ -1,5 +1,6 @@
 import "./json-tool";
 import "./yaml-tool";
+import "./diff-tool";
 import "./navigation";
 import { DemoService, events } from "./mygo";
 const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;

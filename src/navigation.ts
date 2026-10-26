@@ -8,6 +8,6 @@ for (const button of buttons) {
       else item.removeAttribute("aria-current");
       document.getElementById(item.getAttribute("aria-controls")!)!.hidden = !selected;
     }
-    document.querySelector("#page-title")!.textContent = button.dataset.tool === "json" ? "JSON 格式化" : "JSON ↔ YAML";
+    document.querySelector("#page-title")!.textContent = document.getElementById(button.getAttribute("aria-controls")!)!.getAttribute("aria-label");
   });
 }

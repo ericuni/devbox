@@ -8,6 +8,7 @@
 <nav aria-label="工具">
 <button class="nav-item active" data-tool="json" aria-current="page" aria-controls="json-panel"><span class="nav-icon" aria-hidden="true">{ }</span>JSON 格式化</button>
 <button class="nav-item" data-tool="yaml" aria-controls="yaml-panel"><span class="nav-icon" aria-hidden="true">⇄</span>JSON ↔ YAML</button>
+<button class="nav-item" data-tool="diff" aria-controls="diff-panel"><span class="nav-icon" aria-hidden="true">±</span>JSON Diff</button>
 </nav>
 <div class="sidebar-footer"><span>本地处理 · 无需上传</span><time id="clock">--:--:--</time></div>
 </aside>
@@ -30,6 +31,15 @@
 <details class="help"><summary>使用说明</summary><p>支持单个 YAML 1.2 文档, 保留数字精度和键顺序. YAML 注释在转换为 JSON 后不保留. 不支持非字符串键、循环引用及 NaN / Infinity. 切换方向保留输入; “反向转换结果”将输出作为新的输入.</p></details>
 <div class="editors"><div class="editor"><label id="yaml-source-label" for="yaml-source">输入 JSON</label><textarea id="yaml-source" spellcheck="false" placeholder="粘贴 JSON..."></textarea></div><div class="editor"><label id="yaml-result-label" for="yaml-result">输出 YAML</label><textarea id="yaml-result" readonly spellcheck="false" placeholder="转换结果显示在这里"></textarea></div></div>
 <p id="yaml-status" class="status" role="status" aria-live="polite">输入内容后自动转换.</p>
+</form></section>
+<section id="diff-panel" class="tool-panel" aria-label="JSON Diff" hidden>
+<form id="diff-form" class="tool-form">
+<h2>配置</h2>
+<div class="settings-row"><span class="setting-label">比较选项</span><div class="json-options"><label><input id="diff-nested" type="checkbox"/> 嵌套解析</label><button id="diff-swap" type="button" class="secondary">交换左右</button><button type="submit">比较</button></div></div>
+<details class="help"><summary>使用说明</summary><p>忽略对象键顺序, 数组按下标比较. 勾选嵌套解析会递归展开两侧字符串中的 JSON 对象或数组; 取消勾选从原文重新比较. 数字按精确数值比较, 如 1 与 1.0 相同. 路径使用 JSON Pointer, / 表示层级, 键内的 ~ 和 / 分别显示为 ~0 和 ~1. 重复键会报错.</p></details>
+<div class="editors"><div class="editor"><label for="diff-left">左侧 JSON (原始)</label><textarea id="diff-left" spellcheck="false" placeholder="粘贴原始 JSON..."></textarea></div><div class="editor"><label for="diff-right">右侧 JSON (修改后)</label><textarea id="diff-right" spellcheck="false" placeholder="粘贴修改后的 JSON..."></textarea></div></div>
+<p id="diff-status" class="status" role="status" aria-live="polite">请输入左右两份 JSON.</p>
+<div id="diff-results" class="diff-results" role="region" aria-label="差异详情" tabindex="0" hidden><table><thead><tr><th scope="col">类型</th><th scope="col">路径</th><th scope="col">左侧值</th><th scope="col">右侧值</th></tr></thead><tbody id="diff-rows"></tbody></table></div>
 </form></section>
 </div>
 <footer><span id="info">本地开发工具</span></footer>

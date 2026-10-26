@@ -27,6 +27,8 @@ open build/darwin-arm64/devbox.app
 
 ## 功能
 
+- JSON Diff: TS 前端结构比较, 忽略对象键顺序, 数组按下标比较. 展示新增、删除、修改及 JSON Pointer 路径和左右值, 支持自动比较、交换左右和可撤销的嵌套解析. 数字按精确十进制值比较, 不丢失大整数精度. 重复键会报错, 差异最多展示 1000 项并提示截断.
+
 - DevToys 风格布局: 左侧工具目录不分类, 右侧为配置和自适应双栏编辑区. 支持系统明暗主题, 切换工具保留各自输入和选项.
 - JSON ↔ YAML: 在 TS 前端本地转换, 支持自动转换、方向切换和反向转换结果. 保留大整数、十进制数字精度和键顺序; JSON 输出为严格 JSON, YAML 使用 1.2. YAML 注释不进入 JSON; 多文档、重复键、非字符串键、循环引用及非有限数会报错. 别名展开最多访问 100000 个节点, 最大深度 256.
 
@@ -43,6 +45,7 @@ open build/darwin-arm64/devbox.app
 - `index.html`、`src/main.ts`、`src/style.css`、`src/navigation.ts`: 页面布局、主题和工具导航.
 - `src/json-format.ts`、`src/json-tool.ts`: JSON 格式化及 jq 查询界面.
 - `src/json-yaml.ts`、`src/yaml-tool.ts`: JSON 与 YAML 转换及界面.
+- `src/json-diff.ts`、`src/diff-tool.ts`: JSON 结构比较及差异界面.
 - `json.go`: jq 查询后端.
 - `mygo.config.ts`：应用名称、标识符、开发与打包配置。
 - `vite.config.ts`、`tsconfig.json`：前端工具配置。
@@ -64,4 +67,4 @@ bun run build:web
 GOFLAGS=-buildvcs=false go run github.com/egoist/mygo/cmd/mygo vet .
 ```
 
-Go 测试覆盖 jq 查询、精度及错误/取消处理. Bun 测试覆盖 TS 格式化、键顺序、数字精度、递归解析、严格语法校验, JSON/YAML 互转及错误处理, 以及前端勾选恢复、重置、仅查询调用 Go 和异步响应竞态.
+Go 测试覆盖 jq 查询、精度及错误/取消处理. Bun 测试覆盖 TS 格式化、键顺序、数字精度、递归解析、严格语法校验, JSON/YAML 互转及错误处理, JSON Diff 的结构比较、精度、路径与嵌套解析恢复, 以及前端勾选恢复、重置、仅查询调用 Go 和异步响应竞态.
