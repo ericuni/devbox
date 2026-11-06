@@ -7,3 +7,5 @@ node_modules/
 /src/mygo.ts
 mygo_windows_*.syso
 .DS_Store
+/test-results/
+/playwright-report/
