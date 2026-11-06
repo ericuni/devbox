@@ -81,7 +81,7 @@ footer { padding: 9px 22px; color: var(--muted); font-size: 10px; flex-shrink: 0
   .query-row { flex-wrap: wrap; }
   .query-row input { flex-basis: 70%; }
 }
-#diff-form > .diff-results { flex: 0 1 40%; }
+[data-id="diff-form"] > .diff-results { flex: 0 1 40%; }
 .diff-results { margin-top: 10px; min-height: 80px; overflow: auto; border: 1px solid var(--border); border-radius: 6px; }
 .diff-results table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 12px; }
 .diff-results th { position: sticky; top: 0; text-align: left; background: var(--surface); z-index: 1; }
@@ -136,3 +136,19 @@ mark.current-match { background: #ffac47; outline: 1px solid #b26a00; }
 .url-diff p { color: var(--muted); font-size: 11px; margin: 10px 0; }
 .url-diff-row { display: grid; grid-template-columns: 24% minmax(0, 1fr) minmax(0, 1fr); gap: 16px; padding: 8px 0; border-top: 1px solid var(--border); }
 .url-diff-row > pre { min-width: 0; }
+.tool-tabs { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; flex-shrink: 0; min-width: 0; }
+.tool-tab-list { display: flex; gap: 4px; overflow-x: auto; min-width: 0; }
+.tool-tab { display: flex; align-items: center; border-radius: 6px; background: var(--surface); flex-shrink: 0; }
+.tool-tab.active { background: var(--selected); }
+.tool-tab button { font-size: 11px; background: transparent; color: var(--muted); padding: 6px 10px; }
+.tool-tab.active button { color: #fff; }
+.tool-tab button:hover { background: #80808030; filter: none; }
+.tool-tab .tool-tab-close { padding: 4px 7px; margin-right: 3px; }
+.tool-tab-add { padding: 5px 10px; flex-shrink: 0; }
+.tool-tab-view { display: flex; flex: 1; min-height: 0; min-width: 0; }
+
+.tool-tab button[role=tab] { max-width: 200px; overflow: hidden; text-overflow: ellipsis; }
+.tool-tab input.tool-tab-name { width: 140px; padding: 4px 7px; margin: 2px; font-size: 11px; }
+.tool-tab-menu { position: fixed; z-index: 100; padding: 4px; min-width: 120px; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; box-shadow: 0 4px 16px #0004; }
+.tool-tab-menu button { width: 100%; padding: 5px 10px; text-align: left; background: transparent; color: var(--text); font-size: 12px; }
+.tool-tab-menu button:hover, .tool-tab-menu button:focus-visible { background: var(--selected); color: #fff; outline: none; filter: none; }

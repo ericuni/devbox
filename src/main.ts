@@ -1,11 +1,8 @@
-import "./json-tool";
-import "./yaml-tool";
-import "./diff-tool";
 import "./navigation";
 import { DefaultService } from "./mygo";
 import { copyText } from "./clipboard";
-import { initEditorTools } from "./editor-tools";
-initEditorTools();
+import { initToolTabs } from "./tool-tabs";
+initToolTabs();
 const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
 const clock = $<HTMLTimeElement>("#clock");
 const timestamp = $("#timestamp");

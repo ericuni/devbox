@@ -96,10 +96,12 @@ function addTools(host: HTMLElement, label: HTMLElement, getText: () => string, 
   previous.addEventListener("click", () => show(active - 1, true));
   next.addEventListener("click", () => show(active + 1, true));
   host.addEventListener("editor-update", () => refresh());
+  return () => { ++revision; clearTimeout(timer); };
 }
 
-export function initEditorTools() {
-  for (const textarea of document.querySelectorAll<HTMLTextAreaElement>(".editor textarea")) {
+export function initEditorTools(root: HTMLElement) {
+  const cleanups: (() => void)[] = [];
+  for (const textarea of root.querySelectorAll<HTMLTextAreaElement>(".editor textarea")) {
     const host = textarea.parentElement!;
     const label = host.querySelector<HTMLElement>("label")!;
     const surface = document.createElement("div");
@@ -115,8 +117,8 @@ export function initEditorTools() {
     let lastText: string | undefined;
     let lastLanguage: string | undefined;
     function updateSyntax() {
-      const toYAML = document.querySelector<HTMLSelectElement>("#yaml-direction")!.value === "json-yaml";
-      const language = (textarea.id === "yaml-source" && !toYAML) || (textarea.id === "yaml-result" && toYAML) ? "yaml" : "json";
+      const toYAML = root.querySelector<HTMLSelectElement>('[data-id="yaml-direction"]')?.value === "json-yaml";
+      const language = (textarea.dataset.id === "yaml-source" && !toYAML) || (textarea.dataset.id === "yaml-result" && toYAML) ? "yaml" : "json";
       if (lastText === textarea.value && lastLanguage === language) return;
       lastText = textarea.value;
       lastLanguage = language;
@@ -136,13 +138,14 @@ export function initEditorTools() {
       syncScroll();
     });
     resize.observe(textarea);
+    cleanups.push(() => resize.disconnect());
     textarea.addEventListener("scroll", syncScroll);
     textarea.addEventListener("input", () => host.dispatchEvent(new Event("editor-update")));
     textarea.addEventListener("editor-update", () => host.dispatchEvent(new Event("editor-update")));
-    document.querySelector("#yaml-direction")!.addEventListener("change", updateSyntax);
+    root.querySelector('[data-id="yaml-direction"]')?.addEventListener("change", updateSyntax);
     host.addEventListener("editor-update", updateSyntax);
     updateSyntax();
-    addTools(host, label, () => textarea.value, query => {
+    cleanups.push(addTools(host, label, () => textarea.value, query => {
       const matches = highlightText(overlay, query ? textarea.value : "", query);
       overlay.append(document.createTextNode("\n"));
       syncScroll();
@@ -151,13 +154,14 @@ export function initEditorTools() {
       textarea.scrollTop = Math.max(0, mark.offsetTop - 30);
       textarea.scrollLeft = Math.max(0, mark.offsetLeft - 30);
       syncScroll();
-    });
+    }));
   }
-  const host = document.querySelector<HTMLElement>("#diff-results")!;
+  const host = root.querySelector<HTMLElement>('[data-id="diff-results"]');
+  if (!host) return () => cleanups.forEach(cleanup => cleanup());
   const title = document.createElement("span");
   title.textContent = "差异详情";
   host.prepend(title);
-  addTools(host, title, () => {
+  cleanups.push(addTools(host, title, () => {
     const rows = host.querySelectorAll("table tr");
     return Array.from(rows, row => Array.from(row.children, cell => cell.textContent ?? "").join("\t")).join("\n");
   }, query => {
@@ -170,5 +174,6 @@ export function initEditorTools() {
     const details = mark.closest("details");
     if (details) details.open = true;
     mark.scrollIntoView({ block: "nearest", inline: "nearest" });
-  });
+  }));
+  return () => cleanups.forEach(cleanup => cleanup());
 }

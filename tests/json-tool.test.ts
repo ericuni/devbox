@@ -8,15 +8,15 @@ class Element extends EventTarget {
 }
 const elements = new Map<string, Element>();
 for (const id of ["source", "result", "sort", "nested", "query", "status", "form", "reset"]) {
-  elements.set(`#json-${id}`, new Element());
+  elements.set(`[data-id="json-${id}"]`, new Element());
 }
-const get = (id: string) => elements.get(`#json-${id}`)!;
+const get = (id: string) => elements.get(`[data-id="json-${id}"]`)!;
 const pending: { args: unknown[]; resolve: (value: string) => void; reject: (error: Error) => void }[] = [];
 mock.module("../src/mygo", () => ({
   JSONTool: { query: (...args: unknown[]) => new Promise<string>((resolve, reject) => pending.push({ args, resolve, reject })) },
 }));
-Object.assign(globalThis, { document: { querySelector: (selector: string) => elements.get(selector) } });
-await import("../src/json-tool");
+const { initJSONTool } = await import("../src/json-tool");
+initJSONTool({ querySelector: (selector: string) => elements.get(selector) } as unknown as HTMLElement);
 const flush = async () => { await Promise.resolve(); await Promise.resolve(); };
 
 test("local formatting and reversible options do not call Go; jq ignores stale responses", async () => {
@@ -76,4 +76,33 @@ test("local formatting and reversible options do not call Go; jq ignores stale r
   get("form").dispatchEvent(new Event("submit", { cancelable: true }));
   expect(get("status").textContent).toContain("JSON 无效");
   expect(pending).toHaveLength(4);
+});
+
+test("tab instances isolate options and pending queries, and disposal ignores late results", async () => {
+  function instance() {
+    const fields = new Map<string, Element>();
+    for (const id of ["source", "result", "sort", "nested", "query", "status", "form", "reset"]) fields.set(`[data-id="json-${id}"]`, new Element());
+    const dispose = initJSONTool({ querySelector: (selector: string) => fields.get(selector) } as unknown as HTMLElement);
+    return { get: (id: string) => fields.get(`[data-id="json-${id}"]`)!, dispose };
+  }
+  const a = instance(), b = instance();
+  a.get("source").value = '{"a":1}';
+  b.get("source").value = '{"b":2}';
+  a.get("query").value = '.a';
+  const index = pending.length;
+  a.get("form").dispatchEvent(new Event("submit"));
+  b.get("form").dispatchEvent(new Event("submit"));
+  expect(b.get("result").value).toContain('"b": 2');
+  pending[index]!.resolve('1');
+  await flush();
+  expect(a.get("result").value).toBe('1');
+  expect(b.get("query").value).toBe('');
+  expect(b.get("result").value).toContain('"b": 2');
+  a.get("form").dispatchEvent(new Event("submit"));
+  a.dispose();
+  pending[index + 1]!.resolve('late');
+  await flush();
+  expect(a.get("result").value).toBe('');
+  expect(b.get("result").value).toContain('"b": 2');
+  b.dispose();
 });
