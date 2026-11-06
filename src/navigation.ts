@@ -8,6 +8,5 @@ for (const button of buttons) {
       else item.removeAttribute("aria-current");
       document.getElementById(item.getAttribute("aria-controls")!)!.hidden = !selected;
     }
-    document.querySelector("#page-title")!.textContent = document.getElementById(button.getAttribute("aria-controls")!)!.getAttribute("aria-label");
   });
 }
