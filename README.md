@@ -47,6 +47,7 @@ open build/darwin-arm64/devbox.app
 - `main.go`: Go 服务和窗口.
 - `index.html`, `src/main.ts`, `src/style.css`: 页面布局, 应用入口和主题.
 - `src/app/`: 工具导航, 标签页和重命名.
+- `src/lib/json/`: 公共 JSON 解析与格式化, 基于 AST 和原文片段保留数字精度与键顺序.
 - `src/tools/json/`: JSON 格式化及 jq 查询界面.
 - `src/tools/yaml/`: JSON 与 YAML 转换及界面.
 - `src/tools/diff/`: JSON 结构比较, 字符差异, URL 拆解及结果界面.

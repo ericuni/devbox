@@ -1,6 +1,6 @@
 import { setEditorValue } from "../../editor/editor-value";
 import { JSONTool } from "../../mygo";
-import { formatJSON } from "./json-format";
+import { formatJSON } from "../../lib/json/json-format";
 
 export function initJSONTool(root: HTMLElement) {
   const source = root.querySelector<HTMLTextAreaElement>('[data-id=\"json-source\"]')!;

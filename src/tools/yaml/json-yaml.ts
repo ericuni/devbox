@@ -1,6 +1,6 @@
 import type { Node as JSONNode } from "jsonc-parser";
 import { isAlias, isMap, isScalar, isSeq, parseDocument } from "yaml";
-import { formatJSON, parseJSON } from "../json/json-format";
+import { formatJSON, parseJSON } from "../../lib/json/json-format";
 
 export type ConversionDirection = "json-yaml" | "yaml-json";
 
