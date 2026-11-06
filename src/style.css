@@ -130,3 +130,14 @@ mark.current-match { background: #ffac47; outline: 1px solid #b26a00; }
 .editor-surface:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
 .editor-surface textarea:focus-visible { outline: none; }
 .diff-results > .editor-heading, .diff-results > .editor-search { padding: 6px 10px; }
+.diff-inline-removed { background: #ff453a30; color: #b42318; text-decoration: line-through; }
+.diff-inline-added { background: #30d15830; color: #176b35; }
+@media (prefers-color-scheme: dark) {
+  .diff-inline-removed { color: #ffaaa4; background: #ff453a38; }
+  .diff-inline-added { color: #a0e8b2; background: #30d15830; }
+}
+.diff-results mark .diff-inline-removed, .diff-results mark .diff-inline-added { color: inherit; background: transparent; }
+.url-diff summary { cursor: pointer; color: var(--text); width: fit-content; }
+.url-diff p { color: var(--muted); font-size: 11px; margin: 10px 0; }
+.url-diff-row { display: grid; grid-template-columns: 24% minmax(0, 1fr) minmax(0, 1fr); gap: 16px; padding: 8px 0; border-top: 1px solid var(--border); }
+.url-diff-row > pre { min-width: 0; }

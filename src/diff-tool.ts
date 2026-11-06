@@ -1,4 +1,6 @@
 import { diffJSON } from "./json-diff";
+import { diffParts, urlDifferences } from "./diff-details";
+import { createDiffValue } from "./diff-view";
 
 const left = document.querySelector<HTMLTextAreaElement>("#diff-left")!;
 const right = document.querySelector<HTMLTextAreaElement>("#diff-right")!;
@@ -27,14 +29,36 @@ function render() {
       counts[diff.kind]++;
       const row = document.createElement("tr");
       row.className = `diff-${diff.kind}`;
-      for (const text of [labels[diff.kind], diff.path, diff.left ?? "(不存在)", diff.right ?? "(不存在)"]) {
+      const parts = diffParts(diff.left, diff.right);
+      for (const values of [[{ text: labels[diff.kind] }], [{ text: diff.path }], parts.left, parts.right]) {
         const cell = document.createElement("td");
-        const value = document.createElement("pre");
-        value.textContent = text;
-        cell.append(value);
+        cell.append(createDiffValue(values));
         row.append(cell);
       }
       fragment.append(row);
+      const urlRows = urlDifferences(diff.left, diff.right);
+      if (urlRows) {
+        const detailRow = document.createElement("tr");
+        const cell = document.createElement("td");
+        cell.colSpan = 4;
+        const details = document.createElement("details");
+        details.className = "url-diff";
+        const summary = document.createElement("summary");
+        summary.textContent = `URL 拆解 · ${urlRows.filter(item => item.left !== item.right).length} 项变化`;
+        const hint = document.createElement("p");
+        hint.textContent = "query 参数按名称比较, 值已解码; 同名参数按出现顺序保留. 完整 URL 差异见上方.";
+        details.append(summary, hint);
+        for (const item of urlRows) {
+          const line = document.createElement("div");
+          line.className = "url-diff-row";
+          const values = diffParts(item.left, item.right);
+          line.append(createDiffValue([{ text: item.name }]), createDiffValue(values.left), createDiffValue(values.right));
+          details.append(line);
+        }
+        cell.append(details);
+        detailRow.append(cell);
+        fragment.append(detailRow);
+      }
     }
     rows.append(fragment);
     results.dispatchEvent(new Event("editor-update"));

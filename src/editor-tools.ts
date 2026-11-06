@@ -1,6 +1,7 @@
 import { copyText } from "./clipboard";
 import { highlightText } from "./text-search";
 import { highlightCode } from "./syntax-highlight";
+import { renderDiffValue } from "./diff-view";
 
 function button(text: string, title: string) {
   const element = document.createElement("button");
@@ -162,8 +163,12 @@ export function initEditorTools() {
   }, query => {
     const matches: HTMLElement[] = [];
     for (const pre of host.querySelectorAll<HTMLElement>("tbody pre")) {
-      matches.push(...highlightText(pre, pre.textContent ?? "", query));
+      matches.push(...renderDiffValue(pre, query));
     }
     return matches;
-  }, mark => mark.scrollIntoView({ block: "nearest", inline: "nearest" }));
+  }, mark => {
+    const details = mark.closest("details");
+    if (details) details.open = true;
+    mark.scrollIntoView({ block: "nearest", inline: "nearest" });
+  });
 }
