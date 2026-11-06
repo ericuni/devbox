@@ -1,11 +1,14 @@
-import { initJSONTool } from "../tools/json/json-tool";
-import { initYAMLTool } from "../tools/yaml/yaml-tool";
-import { initDiffTool } from "../tools/diff/diff-tool";
 import { initEditorTools } from "../editor/editor-tools";
 import { initTabRename } from "./tab-rename";
+import { cloneToolForm } from "./tool-template";
 
-export function initToolTabs() {
-  for (const [tool, init] of [["json", initJSONTool], ["yaml", initYAMLTool], ["diff", initDiffTool]] as const) {
+interface ToolTabDefinition {
+  id: string;
+  init: (root: HTMLElement) => () => void;
+}
+
+export function initToolTabs(tools: readonly ToolTabDefinition[]) {
+  for (const { id: tool, init } of tools) {
     const panel = document.getElementById(`${tool}-panel`)!;
     const template = panel.querySelector("form")!.cloneNode(true) as HTMLFormElement;
     panel.replaceChildren();
@@ -46,12 +49,7 @@ export function initToolTabs() {
       view.id = `${id}-panel`;
       view.setAttribute("role", "tabpanel");
       view.setAttribute("aria-labelledby", id);
-      const form = template.cloneNode(true) as HTMLFormElement;
-      for (const element of [form, ...form.querySelectorAll<HTMLElement>("[id]")]) {
-        element.dataset.id = element.id;
-        element.id = `${element.id}-${number}`;
-      }
-      for (const label of form.querySelectorAll<HTMLLabelElement>("label[for]")) label.htmlFor += `-${number}`;
+      const form = cloneToolForm(template, number);
       view.append(form);
       panel.append(view);
       const item = document.createElement("div");

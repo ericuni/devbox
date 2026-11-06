@@ -3,7 +3,15 @@ import { DefaultService } from "./mygo";
 import { copyText } from "./platform/clipboard";
 import { initTimeTool } from "./tools/time/time-tool";
 import { initToolTabs } from "./app/tool-tabs";
-initToolTabs();
+import { initJSONTool } from "./tools/json/json-tool";
+import { initYAMLTool } from "./tools/yaml/yaml-tool";
+import { initDiffTool } from "./tools/diff/diff-tool";
+
+initToolTabs([
+  { id: "json", init: initJSONTool },
+  { id: "yaml", init: initYAMLTool },
+  { id: "diff", init: initDiffTool },
+]);
 initTimeTool();
 const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
 const clock = $<HTMLTimeElement>("#clock");

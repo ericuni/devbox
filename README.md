@@ -60,6 +60,8 @@ open build/darwin-arm64/devbox.app
 - `go.mod`, `go.sum`, `package.json`, `bun.lock`: 依赖与校验/锁定信息.
 - `resources/icon.png`: 原始应用图标.
 
+带标签页的工具在 `src/main.ts` 注册 ID 与初始化函数. `index.html` 中对应的 `<工具 ID>-panel` 提供表单模板, `src/app/tool-template.ts` 统一克隆模板: 原始 ID 保留为 `data-id`, DOM ID 与 `label[for]` 添加标签页序号. 工具初始化函数仅在传入的根节点内按 `data-id` 查询元素, 并返回清理函数. 新增其他引用模板内部 ID 的属性时, 需在模板克隆函数中同步处理.
+
 `src/mygo.ts` 是自动生成的 TypeScript 绑定, 不提交, 不手工修改. `bun run dev` 和 `bun run build` 会生成它, 也可单独执行 `bun run generate`.
 
 `node_modules/`, `dist/`, `build/`, `.mygo/` 和根目录可执行文件均为可再生成内容, 不提交到源码仓库.
