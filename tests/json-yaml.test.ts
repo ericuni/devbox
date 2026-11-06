@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { jsonToYAML, yamlToJSON } from "../src/tools/yaml/json-yaml";
-import { formatJSON } from "../src/tools/json/json-format";
+import { formatJSON } from "../src/lib/json/json-format";
 
 test("round trips nested JSON, strings, empty containers and numeric key order", () => {
   const source = '{"z":[true,null,{},[],"yes","a\\nb"],"10":10,"2":2,"__proto__":"safe"}';

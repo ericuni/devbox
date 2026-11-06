@@ -1,5 +1,5 @@
 import type { Node } from "jsonc-parser";
-import { formatJSON, parseJSON } from "../json/json-format";
+import { formatJSON, parseJSON } from "../../lib/json/json-format";
 
 export interface JSONDifference {
   kind: "added" | "removed" | "changed";
