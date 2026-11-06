@@ -1,7 +1,6 @@
 import { copyText } from "../platform/clipboard";
 import { highlightText } from "./text-search";
 import { highlightCode } from "./syntax-highlight";
-import { renderDiffValue } from "../tools/diff/diff-view";
 
 function button(text: string, title: string) {
   const element = document.createElement("button");
@@ -12,7 +11,7 @@ function button(text: string, title: string) {
   return element;
 }
 
-function addTools(host: HTMLElement, label: HTMLElement, getText: () => string, search: (query: string) => HTMLElement[], reveal: (mark: HTMLElement) => void) {
+export function initContentTools(host: HTMLElement, label: HTMLElement, getText: () => string, search: (query: string) => HTMLElement[], reveal: (mark: HTMLElement) => void) {
   const heading = document.createElement("div");
   heading.className = "editor-heading";
   label.before(heading);
@@ -99,6 +98,7 @@ function addTools(host: HTMLElement, label: HTMLElement, getText: () => string, 
   return () => { ++revision; clearTimeout(timer); };
 }
 
+// Textareas declare data-language (defaults to JSON); editor-update refreshes text and language.
 export function initEditorTools(root: HTMLElement) {
   const cleanups: (() => void)[] = [];
   for (const textarea of root.querySelectorAll<HTMLTextAreaElement>(".editor textarea")) {
@@ -117,8 +117,7 @@ export function initEditorTools(root: HTMLElement) {
     let lastText: string | undefined;
     let lastLanguage: string | undefined;
     function updateSyntax() {
-      const toYAML = root.querySelector<HTMLSelectElement>('[data-id="yaml-direction"]')?.value === "json-yaml";
-      const language = (textarea.dataset.id === "yaml-source" && !toYAML) || (textarea.dataset.id === "yaml-result" && toYAML) ? "yaml" : "json";
+      const language = textarea.dataset.language === "yaml" ? "yaml" : "json";
       if (lastText === textarea.value && lastLanguage === language) return;
       lastText = textarea.value;
       lastLanguage = language;
@@ -142,10 +141,9 @@ export function initEditorTools(root: HTMLElement) {
     textarea.addEventListener("scroll", syncScroll);
     textarea.addEventListener("input", () => host.dispatchEvent(new Event("editor-update")));
     textarea.addEventListener("editor-update", () => host.dispatchEvent(new Event("editor-update")));
-    root.querySelector('[data-id="yaml-direction"]')?.addEventListener("change", updateSyntax);
     host.addEventListener("editor-update", updateSyntax);
     updateSyntax();
-    cleanups.push(addTools(host, label, () => textarea.value, query => {
+    cleanups.push(initContentTools(host, label, () => textarea.value, query => {
       const matches = highlightText(overlay, query ? textarea.value : "", query);
       overlay.append(document.createTextNode("\n"));
       syncScroll();
@@ -156,24 +154,5 @@ export function initEditorTools(root: HTMLElement) {
       syncScroll();
     }));
   }
-  const host = root.querySelector<HTMLElement>('[data-id="diff-results"]');
-  if (!host) return () => cleanups.forEach(cleanup => cleanup());
-  const title = document.createElement("span");
-  title.textContent = "差异详情";
-  host.prepend(title);
-  cleanups.push(addTools(host, title, () => {
-    const rows = host.querySelectorAll("table tr");
-    return Array.from(rows, row => Array.from(row.children, cell => cell.textContent ?? "").join("\t")).join("\n");
-  }, query => {
-    const matches: HTMLElement[] = [];
-    for (const pre of host.querySelectorAll<HTMLElement>("tbody pre")) {
-      matches.push(...renderDiffValue(pre, query));
-    }
-    return matches;
-  }, mark => {
-    const details = mark.closest("details");
-    if (details) details.open = true;
-    mark.scrollIntoView({ block: "nearest", inline: "nearest" });
-  }));
   return () => cleanups.forEach(cleanup => cleanup());
 }

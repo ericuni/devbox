@@ -1,3 +1,4 @@
+import { initDiffSearch } from "./diff-search";
 import { diffJSON } from "./json-diff";
 import { diffParts, urlDifferences } from "./diff-details";
 import { createDiffValue } from "./diff-view";
@@ -9,6 +10,7 @@ export function initDiffTool(root: HTMLElement) {
   const status = root.querySelector<HTMLElement>('[data-id=\"diff-status\"]')!;
   const results = root.querySelector<HTMLElement>('[data-id=\"diff-results\"]')!;
   const rows = root.querySelector<HTMLTableSectionElement>('[data-id=\"diff-rows\"]')!;
+  const disposeSearch = initDiffSearch(results);
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   function clearResults() {
@@ -87,5 +89,5 @@ export function initDiffTool(root: HTMLElement) {
     right.dispatchEvent(new Event("editor-update"));
     render();
   });
-  return () => { clearTimeout(timer);  };
+  return () => { clearTimeout(timer); disposeSearch(); };
 }
