@@ -28,6 +28,18 @@ test("rejects input that cannot be represented as JSON without loss", () => {
   expect(() => jsonToYAML('{"a":1,}')).toThrow();
 });
 
+test("rejects deeply nested YAML without leaking a stack overflow RangeError", () => {
+  const source = "[".repeat(20000) + "1" + "]".repeat(20000);
+  let caught: unknown;
+  try {
+    yamlToJSON(source);
+  } catch (error) {
+    caught = error;
+  }
+  expect(caught).toBeInstanceOf(Error);
+  expect(caught).not.toBeInstanceOf(RangeError);
+});
+
 for (const source of ['null', 'false', '"hello"', '[]', '{}', '123', '-0']) {
   test(`round trips scalar or empty collection ${source}`, () => expect(yamlToJSON(jsonToYAML(source))).toBe(source));
 }
