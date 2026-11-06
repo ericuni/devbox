@@ -3,6 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "test": "bun test",
+    "test:browser": "bun run generate && tsc -p tsconfig.browser.json && playwright test",
     "dev": "GOFLAGS=-buildvcs=false mygo dev",
     "build": "GOFLAGS=-buildvcs=false mygo build",
     "generate": "GOFLAGS=-buildvcs=false mygo generate",
@@ -18,6 +20,8 @@
     "yaml": "2.8.3"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.0",
+    "@types/node": "^26.6.6",
     "mygo-cli": "0.5.5",
     "typescript": "^7",
     "vite": "^8"

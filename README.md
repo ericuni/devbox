@@ -75,3 +75,16 @@ GOFLAGS=-buildvcs=false go run github.com/egoist/mygo/cmd/mygo vet .
 ```
 
 Go 测试覆盖 jq 查询, 精度及错误/取消处理. Bun 测试覆盖 TS 格式化, 键顺序, 数字精度, 递归解析, 严格语法校验, JSON/YAML 互转及错误处理, JSON Diff 的结构比较, 精度, 路径与嵌套解析恢复, 以及前端勾选恢复, 重置, 仅查询调用 Go 和异步响应竞态.
+
+浏览器交互测试使用 Playwright, 首次运行先安装浏览器:
+
+```sh
+bunx playwright install chromium webkit
+bun run test:browser
+```
+
+`test:browser` 自动生成 MyGo 绑定, 检查测试代码类型, 启动独立的 Vite 服务 (127.0.0.1:5187), 并在 Chromium 和 WebKit 中加载真实页面. 无需启动桌面应用. 浏览器用例位于 `tests/browser/*.e2e.ts`, 与 `bun test` 的单元测试独立运行. 可通过 `bun run test:browser --project=webkit` 单独检查 WebKit.
+
+覆盖标签页隔离/切换/关闭, 键盘导航与重命名, jq 迟到响应与关闭后的响应, YAML 换向及语法高亮, Diff 搜索/字符高亮/复制/交换, 编辑器搜索滚动同步与复制失败恢复, 时间转换及粘贴竞态. 每个用例使用独立页面, 并检查未捕获的浏览器异常. 失败截图和 trace 保存在 `test-results/` (不提交).
+
+测试只替换生成的 Go 调用模块与浏览器剪贴板接口, 其余使用实际 HTML, CSS 和前端代码. Go jq 算法继续由 Go 测试验证; macOS 原生剪贴板, MyGo 桥接和应用打包仍需桌面冒烟验证. Playwright WebKit 测试不等同于实际 WKWebView 宿主验证.
