@@ -152,3 +152,27 @@ mark.current-match { background: #ffac47; outline: 1px solid #b26a00; }
 .tool-tab-menu { position: fixed; z-index: 100; padding: 4px; min-width: 120px; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; box-shadow: 0 4px 16px #0004; }
 .tool-tab-menu button { width: 100%; padding: 5px 10px; text-align: left; background: transparent; color: var(--text); font-size: 12px; }
 .tool-tab-menu button:hover, .tool-tab-menu button:focus-visible { background: var(--selected); color: #fff; outline: none; filter: none; }
+
+.time-current { display: flex; flex-wrap: wrap; gap: 16px 36px; padding: 12px; background: var(--surface); border-radius: 6px; flex-shrink: 0; }
+.time-current > div { display: flex; flex-direction: column; gap: 6px; }
+.time-current span, .time-output-label { color: var(--muted); font-size: 12px; }
+.time-current time, .time-current code { font: 16px var(--code-font); }
+.time-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 10px 0; flex-shrink: 0; }
+.time-toolbar > span { flex: 1; color: var(--muted); font-size: 11px; }
+.time-toolbar button { padding: 5px 10px; }
+.time-rows { flex: 1; min-height: 0; overflow: auto; }
+.time-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px 12px; padding: 10px; margin-bottom: 8px; background: var(--surface); border-radius: 6px; }
+.time-row input { font-family: var(--code-font); padding: 6px 8px; }
+.time-row button { padding: 5px 9px; }
+.time-output { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 8px 24px; overflow-wrap: anywhere; }
+.time-output:empty { display: none; }
+.time-output.error { color: var(--error); }
+
+.time-current-value, .time-row-actions { display: flex; align-items: center; gap: 6px; }
+.time-copy, .time-row-actions button { padding: 4px 8px; font-size: 11px; }
+.time-output > span { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.time-current .time-copy { margin-left: 6px; }
+@media (max-width: 900px) {
+  .time-row { grid-template-columns: auto minmax(0, 1fr); }
+  .time-row-actions { grid-column: 2; }
+}

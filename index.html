@@ -28,6 +28,9 @@
           <button class="nav-item" data-tool="diff" aria-controls="diff-panel">
             <span class="nav-icon" aria-hidden="true">±</span>JSON Diff
           </button>
+          <button class="nav-item" data-tool="time" aria-controls="time-panel">
+            <span class="nav-icon" aria-hidden="true">◷</span>时间
+          </button>
         </nav>
         <div class="sidebar-footer">
           <span>本地处理 · 无需上传</span
@@ -244,6 +247,17 @@
                 </table>
               </div>
             </form>
+          </section>
+          <section id="time-panel" class="tool-panel" aria-label="时间" hidden>
+            <div class="time-current">
+              <div><span>当前北京时间 (UTC+8)</span><time id="time-current-date"></time></div>
+              <div><span>当前时间戳 (秒)</span><code id="time-current-stamp"></code></div>
+            </div>
+            <div class="time-toolbar">
+              <span>输入北京时间或时间戳, 自动转换. 时间戳最多 10 位按秒, 13 位按毫秒.</span>
+              <button id="time-add" type="button" class="secondary">+ 新增转换行</button>
+            </div>
+            <div id="time-rows" class="time-rows"></div>
           </section>
         </div>
         <footer><span id="info">本地开发工具</span></footer>

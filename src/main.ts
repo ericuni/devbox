@@ -1,8 +1,10 @@
 import "./navigation";
 import { DefaultService } from "./mygo";
 import { copyText } from "./clipboard";
+import { initTimeTool } from "./time-tool";
 import { initToolTabs } from "./tool-tabs";
 initToolTabs();
+initTimeTool();
 const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
 const clock = $<HTMLTimeElement>("#clock");
 const timestamp = $("#timestamp");
