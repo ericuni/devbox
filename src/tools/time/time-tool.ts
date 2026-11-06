@@ -1,4 +1,4 @@
-import { copyText, readText } from "./clipboard";
+import { copyText, readText } from "../../platform/clipboard";
 import { convertTime, formatBeijing } from "./time-convert";
 
 function copyButton(getText: () => string, label: string) {

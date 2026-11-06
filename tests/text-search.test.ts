@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import { findMatches } from "../src/text-search";
-import { setEditorValue } from "../src/editor-value";
+import { findMatches } from "../src/editor/text-search";
+import { setEditorValue } from "../src/editor/editor-value";
 
 test("searches literal, case-sensitive strings without regex interpretation", () => {
   expect(findMatches('a.b aXb a.b A.B', 'a.b')).toEqual([0, 8]);

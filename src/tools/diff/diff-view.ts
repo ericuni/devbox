@@ -1,4 +1,4 @@
-import { findMatches } from "./text-search";
+import { findMatches } from "../../editor/text-search";
 import type { DiffPart } from "./diff-details";
 
 const content = new WeakMap<HTMLElement, DiffPart[]>();

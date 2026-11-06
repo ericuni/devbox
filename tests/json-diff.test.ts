@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { diffJSON } from "../src/json-diff";
+import { diffJSON } from "../src/tools/diff/json-diff";
 
 test("ignores formatting, key order and equivalent string escapes", () => {
   expect(diffJSON('{"a":"a","b":1}', '{ "b": 1, "a": "\\u0061" }').differences).toEqual([]);

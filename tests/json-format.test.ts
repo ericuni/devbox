@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { formatJSON } from "../src/json-format";
+import { formatJSON } from "../src/tools/json/json-format";
 
 test("preserves numeric literals, duplicate keys and integer-like key order", () => {
   const input = '{"z":9007199254740993,"10":1.2300,"2":1e400,"a":-0,"a":1}';

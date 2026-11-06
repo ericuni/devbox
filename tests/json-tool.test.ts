@@ -15,7 +15,7 @@ const pending: { args: unknown[]; resolve: (value: string) => void; reject: (err
 mock.module("../src/mygo", () => ({
   JSONTool: { query: (...args: unknown[]) => new Promise<string>((resolve, reject) => pending.push({ args, resolve, reject })) },
 }));
-const { initJSONTool } = await import("../src/json-tool");
+const { initJSONTool } = await import("../src/tools/json/json-tool");
 initJSONTool({ querySelector: (selector: string) => elements.get(selector) } as unknown as HTMLElement);
 const flush = async () => { await Promise.resolve(); await Promise.resolve(); };
 

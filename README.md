@@ -45,11 +45,14 @@ open build/darwin-arm64/devbox.app
 ## 文件
 
 - `main.go`: Go 服务和窗口.
-- `index.html`, `src/main.ts`, `src/style.css`, `src/navigation.ts`: 页面布局, 主题和工具导航.
-- `src/json-format.ts`, `src/json-tool.ts`: JSON 格式化及 jq 查询界面.
-- `src/json-yaml.ts`, `src/yaml-tool.ts`: JSON 与 YAML 转换及界面.
-- `src/json-diff.ts`, `src/diff-tool.ts`: JSON 结构比较及差异界面.
-- `src/editor-tools.ts`, `src/text-search.ts`, `src/editor-value.ts`, `src/clipboard.ts`: 编辑区复制, 搜索高亮及更新同步.
+- `index.html`, `src/main.ts`, `src/style.css`: 页面布局, 应用入口和主题.
+- `src/app/`: 工具导航, 标签页和重命名.
+- `src/tools/json/`: JSON 格式化及 jq 查询界面.
+- `src/tools/yaml/`: JSON 与 YAML 转换及界面.
+- `src/tools/diff/`: JSON 结构比较, 字符差异, URL 拆解及结果界面.
+- `src/tools/time/`: 北京时间与时间戳转换及界面.
+- `src/editor/`: 编辑区复制, 搜索高亮, 语法高亮及更新同步.
+- `src/platform/`: 系统剪贴板与浏览器剪贴板适配.
 - `json.go`: jq 查询后端.
 - `mygo.config.ts`: 应用名称, 标识符, 开发与打包配置.
 - `vite.config.ts`, `tsconfig.json`: 前端工具配置.

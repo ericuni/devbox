@@ -1,5 +1,5 @@
-import { setEditorValue } from "./editor-value";
-import { JSONTool } from "./mygo";
+import { setEditorValue } from "../../editor/editor-value";
+import { JSONTool } from "../../mygo";
 import { formatJSON } from "./json-format";
 
 export function initJSONTool(root: HTMLElement) {

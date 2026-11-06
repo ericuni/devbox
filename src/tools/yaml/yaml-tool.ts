@@ -1,4 +1,4 @@
-import { setEditorValue } from "./editor-value";
+import { setEditorValue } from "../../editor/editor-value";
 import { convertJSONYAML, type ConversionDirection } from "./json-yaml";
 
 export function initYAMLTool(root: HTMLElement) {

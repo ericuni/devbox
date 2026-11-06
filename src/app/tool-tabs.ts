@@ -1,7 +1,7 @@
-import { initJSONTool } from "./json-tool";
-import { initYAMLTool } from "./yaml-tool";
-import { initDiffTool } from "./diff-tool";
-import { initEditorTools } from "./editor-tools";
+import { initJSONTool } from "../tools/json/json-tool";
+import { initYAMLTool } from "../tools/yaml/yaml-tool";
+import { initDiffTool } from "../tools/diff/diff-tool";
+import { initEditorTools } from "../editor/editor-tools";
 import { initTabRename } from "./tab-rename";
 
 export function initToolTabs() {

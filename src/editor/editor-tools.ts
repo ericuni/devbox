@@ -1,7 +1,7 @@
-import { copyText } from "./clipboard";
+import { copyText } from "../platform/clipboard";
 import { highlightText } from "./text-search";
 import { highlightCode } from "./syntax-highlight";
-import { renderDiffValue } from "./diff-view";
+import { renderDiffValue } from "../tools/diff/diff-view";
 
 function button(text: string, title: string) {
   const element = document.createElement("button");

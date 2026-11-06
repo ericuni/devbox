@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { diffParts, urlDifferences } from "../src/diff-details";
+import { diffParts, urlDifferences } from "../src/tools/diff/diff-details";
 
 test("highlights only inserted and removed characters and preserves both inputs", () => {
   const before = '标题: 买满100元, 返10金币 😀';

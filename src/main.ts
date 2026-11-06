@@ -1,8 +1,8 @@
-import "./navigation";
+import "./app/navigation";
 import { DefaultService } from "./mygo";
-import { copyText } from "./clipboard";
-import { initTimeTool } from "./time-tool";
-import { initToolTabs } from "./tool-tabs";
+import { copyText } from "./platform/clipboard";
+import { initTimeTool } from "./tools/time/time-tool";
+import { initToolTabs } from "./app/tool-tabs";
 initToolTabs();
 initTimeTool();
 const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
