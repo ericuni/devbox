@@ -13,6 +13,7 @@ function render() {
   document.querySelector("#yaml-source-label")!.textContent = toYAML ? "输入 JSON" : "输入 YAML";
   document.querySelector("#yaml-result-label")!.textContent = toYAML ? "输出 YAML" : "输出 JSON";
   source.placeholder = toYAML ? "粘贴 JSON..." : "粘贴 YAML...";
+  source.dispatchEvent(new Event("editor-update"));
   status.classList.remove("error");
   setEditorValue(result, "");
   if (!source.value.trim()) { status.textContent = "输入内容后自动转换."; return; }

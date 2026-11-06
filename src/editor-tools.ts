@@ -1,5 +1,6 @@
 import { copyText } from "./clipboard";
 import { highlightText } from "./text-search";
+import { highlightCode } from "./syntax-highlight";
 
 function button(text: string, title: string) {
   const element = document.createElement("button");
@@ -105,21 +106,41 @@ export function initEditorTools() {
     const overlay = document.createElement("pre");
     overlay.className = "editor-highlight";
     overlay.setAttribute("aria-hidden", "true");
+    const syntax = document.createElement("pre");
+    syntax.className = "editor-syntax";
+    syntax.setAttribute("aria-hidden", "true");
     textarea.before(surface);
-    surface.append(overlay, textarea);
+    surface.append(syntax, overlay, textarea);
+    let lastText: string | undefined;
+    let lastLanguage: string | undefined;
+    function updateSyntax() {
+      const toYAML = document.querySelector<HTMLSelectElement>("#yaml-direction")!.value === "json-yaml";
+      const language = (textarea.id === "yaml-source" && !toYAML) || (textarea.id === "yaml-result" && toYAML) ? "yaml" : "json";
+      if (lastText === textarea.value && lastLanguage === language) return;
+      lastText = textarea.value;
+      lastLanguage = language;
+      syntax.innerHTML = highlightCode(textarea.value, language) + "\n";
+    }
     function syncScroll() {
       overlay.scrollTop = textarea.scrollTop;
       overlay.scrollLeft = textarea.scrollLeft;
+      syntax.scrollTop = textarea.scrollTop;
+      syntax.scrollLeft = textarea.scrollLeft;
     }
     const resize = new ResizeObserver(() => {
       overlay.style.width = `${textarea.clientWidth}px`;
       overlay.style.height = `${textarea.clientHeight}px`;
+      syntax.style.width = `${textarea.clientWidth}px`;
+      syntax.style.height = `${textarea.clientHeight}px`;
       syncScroll();
     });
     resize.observe(textarea);
     textarea.addEventListener("scroll", syncScroll);
     textarea.addEventListener("input", () => host.dispatchEvent(new Event("editor-update")));
     textarea.addEventListener("editor-update", () => host.dispatchEvent(new Event("editor-update")));
+    document.querySelector("#yaml-direction")!.addEventListener("change", updateSyntax);
+    host.addEventListener("editor-update", updateSyntax);
+    updateSyntax();
     addTools(host, label, () => textarea.value, query => {
       const matches = highlightText(overlay, query ? textarea.value : "", query);
       overlay.append(document.createTextNode("\n"));
