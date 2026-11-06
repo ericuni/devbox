@@ -8,8 +8,16 @@ export function initYAMLTool(root: HTMLElement) {
   const status = root.querySelector<HTMLElement>('[data-id=\"yaml-status\"]')!;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
+  function updateLanguages() {
+    const toYAML = direction.value === "json-yaml";
+    source.dataset.language = toYAML ? "json" : "yaml";
+    result.dataset.language = toYAML ? "yaml" : "json";
+  }
+  updateLanguages();
+
   function render() {
     clearTimeout(timer);
+    updateLanguages();
     const toYAML = direction.value === "json-yaml";
     root.querySelector('[data-id=\"yaml-source-label\"]')!.textContent = toYAML ? "输入 JSON" : "输入 YAML";
     root.querySelector('[data-id=\"yaml-result-label\"]')!.textContent = toYAML ? "输出 YAML" : "输出 JSON";
