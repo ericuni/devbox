@@ -10,8 +10,8 @@ interface ToolTabDefinition {
 export function initToolTabs(tools: readonly ToolTabDefinition[]) {
   for (const { id: tool, init } of tools) {
     const panel = document.getElementById(`${tool}-panel`)!;
-    const template = panel.querySelector("form")!.cloneNode(true) as HTMLFormElement;
-    panel.replaceChildren();
+    const template = panel.querySelector<HTMLFormElement>(":scope > form[data-tab-template]");
+    if (!template) throw new Error(`Missing tab template for ${tool}`);
     const toolbar = document.createElement("div");
     toolbar.className = "tool-tabs";
     const list = document.createElement("div");
@@ -24,7 +24,8 @@ export function initToolTabs(tools: readonly ToolTabDefinition[]) {
     add.textContent = "+";
     add.setAttribute("aria-label", "新建标签页");
     toolbar.append(list, add);
-    panel.append(toolbar);
+    template.replaceWith(toolbar);
+    template.removeAttribute("data-tab-template");
     let sequence = 0;
     let active: Tab | undefined;
     type Tab = { item: HTMLElement; button: HTMLButtonElement; view: HTMLElement; dispose: () => void };
@@ -41,7 +42,7 @@ export function initToolTabs(tools: readonly ToolTabDefinition[]) {
       if (focus) tab.button.focus();
       tab.button.scrollIntoView({ block: "nearest", inline: "nearest" });
     }
-    function create() {
+    const create = () => {
       const number = ++sequence;
       const id = `${tool}-tab-${number}`;
       const view = document.createElement("div");
@@ -51,7 +52,8 @@ export function initToolTabs(tools: readonly ToolTabDefinition[]) {
       view.setAttribute("aria-labelledby", id);
       const form = cloneToolForm(template, number);
       view.append(form);
-      panel.append(view);
+      const previousView = tabs.at(-1)?.view ?? toolbar;
+      previousView.after(view);
       const item = document.createElement("div");
       item.className = "tool-tab";
       item.setAttribute("role", "presentation");
@@ -95,7 +97,7 @@ export function initToolTabs(tools: readonly ToolTabDefinition[]) {
         else if (active === tab) select(tabs[Math.min(index, tabs.length - 1)]!, true);
       });
       select(tab, number > 1);
-    }
+    };
     add.addEventListener("click", create);
     create();
   }

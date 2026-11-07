@@ -1,4 +1,7 @@
-import { expect, mock, test } from "bun:test";
+import { afterEach, expect, mock, spyOn, test } from "bun:test";
+
+import { JSONTool } from "../src/mygo";
+import { initJSONTool } from "../src/tools/json/json-tool";
 
 class Element extends EventTarget {
   value = "";
@@ -6,20 +9,30 @@ class Element extends EventTarget {
   textContent = "";
   classList = { add() {}, remove() {} };
 }
-const elements = new Map<string, Element>();
-for (const id of ["source", "result", "sort", "nested", "query", "status", "form", "reset"]) {
-  elements.set(`[data-id="json-${id}"]`, new Element());
+
+function instance() {
+  const elements = new Map<string, Element>();
+  for (const id of ["source", "result", "sort", "nested", "query", "status", "form", "reset"]) {
+    elements.set(`[data-id="json-${id}"]`, new Element());
+  }
+  const get = (id: string) => elements.get(`[data-id="json-${id}"]`)!;
+  const dispose = initJSONTool({ querySelector: (selector: string) => elements.get(selector) } as unknown as HTMLElement);
+  return { get, dispose };
 }
-const get = (id: string) => elements.get(`[data-id="json-${id}"]`)!;
-const pending: { args: unknown[]; resolve: (value: string) => void; reject: (error: Error) => void }[] = [];
-mock.module("../src/mygo", () => ({
-  JSONTool: { query: (...args: unknown[]) => new Promise<string>((resolve, reject) => pending.push({ args, resolve, reject })) },
-}));
-const { initJSONTool } = await import("../src/tools/json/json-tool");
-initJSONTool({ querySelector: (selector: string) => elements.get(selector) } as unknown as HTMLElement);
+
+function mockQueries() {
+  const pending: { args: [string, string]; resolve: (value: string) => void; reject: (error: Error) => void }[] = [];
+  spyOn(JSONTool, "query").mockImplementation((...args) =>
+    new Promise<string>((resolve, reject) => pending.push({ args, resolve, reject })));
+  return pending;
+}
+
+afterEach(() => mock.restore());
 const flush = async () => { await Promise.resolve(); await Promise.resolve(); };
 
 test("local formatting and reversible options do not call Go; jq ignores stale responses", async () => {
+  const pending = mockQueries();
+  const { get, dispose } = instance();
   const originalSource = '{"z":9007199254740993,"a":"[]"}';
   get("source").value = originalSource;
   get("form").dispatchEvent(new Event("submit", { cancelable: true }));
@@ -76,31 +89,26 @@ test("local formatting and reversible options do not call Go; jq ignores stale r
   get("form").dispatchEvent(new Event("submit", { cancelable: true }));
   expect(get("status").textContent).toContain("JSON 无效");
   expect(pending).toHaveLength(4);
+  dispose();
 });
 
 test("tab instances isolate options and pending queries, and disposal ignores late results", async () => {
-  function instance() {
-    const fields = new Map<string, Element>();
-    for (const id of ["source", "result", "sort", "nested", "query", "status", "form", "reset"]) fields.set(`[data-id="json-${id}"]`, new Element());
-    const dispose = initJSONTool({ querySelector: (selector: string) => fields.get(selector) } as unknown as HTMLElement);
-    return { get: (id: string) => fields.get(`[data-id="json-${id}"]`)!, dispose };
-  }
+  const pending = mockQueries();
   const a = instance(), b = instance();
   a.get("source").value = '{"a":1}';
   b.get("source").value = '{"b":2}';
   a.get("query").value = '.a';
-  const index = pending.length;
   a.get("form").dispatchEvent(new Event("submit"));
   b.get("form").dispatchEvent(new Event("submit"));
   expect(b.get("result").value).toContain('"b": 2');
-  pending[index]!.resolve('1');
+  pending[0]!.resolve('1');
   await flush();
   expect(a.get("result").value).toBe('1');
   expect(b.get("query").value).toBe('');
   expect(b.get("result").value).toContain('"b": 2');
   a.get("form").dispatchEvent(new Event("submit"));
   a.dispose();
-  pending[index + 1]!.resolve('late');
+  pending[1]!.resolve('late');
   await flush();
   expect(a.get("result").value).toBe('');
   expect(b.get("result").value).toContain('"b": 2');
