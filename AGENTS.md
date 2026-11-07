@@ -1,0 +1,3 @@
+# 浏览器测试
+
+在 macOS 上通过 Codex 运行会启动浏览器的 Playwright 测试时 (包括 `bun run test:browser` 和单个测试用例), 首次调用就使用 `sandbox_permissions: "require_escalated"` 申请在沙箱外执行. 如果审批未通过, 停止该项测试, 避免在沙箱内启动浏览器触发系统崩溃弹窗.

@@ -43,11 +43,8 @@ export function initEditorTools(root: HTMLElement) {
     resize.observe(textarea);
     cleanups.push(() => resize.disconnect());
     textarea.addEventListener("scroll", syncScroll);
-    textarea.addEventListener("input", () => host.dispatchEvent(new Event("editor-update")));
-    textarea.addEventListener("editor-update", () => host.dispatchEvent(new Event("editor-update")));
-    host.addEventListener("editor-update", updateSyntax);
     updateSyntax();
-    cleanups.push(initContentTools(host, label, () => textarea.value, query => {
+    const content = initContentTools(host, label, () => textarea.value, query => {
       const matches = highlightText(overlay, query ? textarea.value : "", query);
       overlay.append(document.createTextNode("\n"));
       syncScroll();
@@ -56,7 +53,14 @@ export function initEditorTools(root: HTMLElement) {
       textarea.scrollTop = Math.max(0, mark.offsetTop - 30);
       textarea.scrollLeft = Math.max(0, mark.offsetLeft - 30);
       syncScroll();
-    }));
+    });
+    function refresh() {
+      updateSyntax();
+      content.refreshSearch();
+    }
+    textarea.addEventListener("input", refresh);
+    textarea.addEventListener("editor-update", refresh);
+    cleanups.push(content.dispose);
   }
   return () => cleanups.forEach(cleanup => cleanup());
 }

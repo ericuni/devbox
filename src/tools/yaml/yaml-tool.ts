@@ -1,5 +1,5 @@
 import { toolElements } from "../../app/tool-template";
-import { setEditorValue } from "../../editor/editor-value";
+import { refreshEditor, setEditorValue } from "../../editor/editor-value";
 import { convertJSONYAML, type ConversionDirection } from "./json-yaml";
 
 export function initYAMLTool(root: HTMLElement) {
@@ -28,7 +28,7 @@ export function initYAMLTool(root: HTMLElement) {
     sourceLabel.textContent = toYAML ? "输入 JSON" : "输入 YAML";
     resultLabel.textContent = toYAML ? "输出 YAML" : "输出 JSON";
     source.placeholder = toYAML ? "粘贴 JSON..." : "粘贴 YAML...";
-    source.dispatchEvent(new Event("editor-update"));
+    refreshEditor(source);
     status.classList.remove("error");
     setEditorValue(result, "");
     if (!source.value.trim()) { status.textContent = "输入内容后自动转换."; return; }
