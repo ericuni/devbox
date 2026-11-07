@@ -1,14 +1,18 @@
+import { toolElements } from "../../app/tool-template";
 import { setEditorValue } from "../../editor/editor-value";
 import { JSONTool } from "../../mygo";
 import { formatJSON } from "../../lib/json/json-format";
 
 export function initJSONTool(root: HTMLElement) {
-  const source = root.querySelector<HTMLTextAreaElement>('[data-id=\"json-source\"]')!;
-  const result = root.querySelector<HTMLTextAreaElement>('[data-id=\"json-result\"]')!;
-  const sortKeys = root.querySelector<HTMLInputElement>('[data-id=\"json-sort\"]')!;
-  const nested = root.querySelector<HTMLInputElement>('[data-id=\"json-nested\"]')!;
-  const query = root.querySelector<HTMLInputElement>('[data-id=\"json-query\"]')!;
-  const status = root.querySelector<HTMLElement>('[data-id=\"json-status\"]')!;
+  const required = toolElements(root, "json");
+  const source = required<HTMLTextAreaElement>("source");
+  const result = required<HTMLTextAreaElement>("result");
+  const sortKeys = required<HTMLInputElement>("sort");
+  const nested = required<HTMLInputElement>("nested");
+  const query = required<HTMLInputElement>("query");
+  const status = required("status");
+  const form = required("form");
+  const reset = required("reset");
   let revision = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -35,7 +39,7 @@ export function initJSONTool(root: HTMLElement) {
     }
   }
 
-  root.querySelector('[data-id=\"json-form\"]')!.addEventListener("submit", (event) => {
+  form.addEventListener("submit", (event) => {
     event.preventDefault();
     void render();
   });
@@ -52,7 +56,7 @@ export function initJSONTool(root: HTMLElement) {
   for (const checkbox of [sortKeys, nested]) {
     checkbox.addEventListener("change", () => void render());
   }
-  root.querySelector('[data-id=\"json-reset\"]')!.addEventListener("click", () => {
+  reset.addEventListener("click", () => {
     sortKeys.checked = false;
     nested.checked = false;
     query.value = "";

@@ -1,11 +1,17 @@
+import { toolElements } from "../../app/tool-template";
 import { setEditorValue } from "../../editor/editor-value";
 import { convertJSONYAML, type ConversionDirection } from "./json-yaml";
 
 export function initYAMLTool(root: HTMLElement) {
-  const source = root.querySelector<HTMLTextAreaElement>('[data-id=\"yaml-source\"]')!;
-  const result = root.querySelector<HTMLTextAreaElement>('[data-id=\"yaml-result\"]')!;
-  const direction = root.querySelector<HTMLSelectElement>('[data-id=\"yaml-direction\"]')!;
-  const status = root.querySelector<HTMLElement>('[data-id=\"yaml-status\"]')!;
+  const required = toolElements(root, "yaml");
+  const source = required<HTMLTextAreaElement>("source");
+  const result = required<HTMLTextAreaElement>("result");
+  const direction = required<HTMLSelectElement>("direction");
+  const status = required("status");
+  const sourceLabel = required("source-label");
+  const resultLabel = required("result-label");
+  const form = required("form");
+  const swap = required("swap");
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   function updateLanguages() {
@@ -19,8 +25,8 @@ export function initYAMLTool(root: HTMLElement) {
     clearTimeout(timer);
     updateLanguages();
     const toYAML = direction.value === "json-yaml";
-    root.querySelector('[data-id=\"yaml-source-label\"]')!.textContent = toYAML ? "输入 JSON" : "输入 YAML";
-    root.querySelector('[data-id=\"yaml-result-label\"]')!.textContent = toYAML ? "输出 YAML" : "输出 JSON";
+    sourceLabel.textContent = toYAML ? "输入 JSON" : "输入 YAML";
+    resultLabel.textContent = toYAML ? "输出 YAML" : "输出 JSON";
     source.placeholder = toYAML ? "粘贴 JSON..." : "粘贴 YAML...";
     source.dispatchEvent(new Event("editor-update"));
     status.classList.remove("error");
@@ -42,8 +48,8 @@ export function initYAMLTool(root: HTMLElement) {
     timer = setTimeout(render, 350);
   });
   direction.addEventListener("change", render);
-  root.querySelector('[data-id=\"yaml-form\"]')!.addEventListener("submit", event => { event.preventDefault(); render(); });
-  root.querySelector('[data-id=\"yaml-swap\"]')!.addEventListener("click", () => {
+  form.addEventListener("submit", event => { event.preventDefault(); render(); });
+  swap.addEventListener("click", () => {
     if (!result.value) return;
     setEditorValue(source, result.value);
     direction.value = direction.value === "json-yaml" ? "yaml-json" : "json-yaml";

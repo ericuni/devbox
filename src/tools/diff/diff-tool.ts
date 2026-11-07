@@ -1,14 +1,18 @@
+import { toolElements } from "../../app/tool-template";
 import { initDiffSearch } from "./diff-search";
 import { diffJSON } from "./json-diff";
 import { createDiffRows } from "./diff-view";
 
 export function initDiffTool(root: HTMLElement) {
-  const left = root.querySelector<HTMLTextAreaElement>('[data-id=\"diff-left\"]')!;
-  const right = root.querySelector<HTMLTextAreaElement>('[data-id=\"diff-right\"]')!;
-  const nested = root.querySelector<HTMLInputElement>('[data-id=\"diff-nested\"]')!;
-  const status = root.querySelector<HTMLElement>('[data-id=\"diff-status\"]')!;
-  const results = root.querySelector<HTMLElement>('[data-id=\"diff-results\"]')!;
-  const rows = root.querySelector<HTMLTableSectionElement>('[data-id=\"diff-rows\"]')!;
+  const required = toolElements(root, "diff");
+  const left = required<HTMLTextAreaElement>("left");
+  const right = required<HTMLTextAreaElement>("right");
+  const nested = required<HTMLInputElement>("nested");
+  const status = required("status");
+  const results = required("results");
+  const rows = required<HTMLTableSectionElement>("rows");
+  const form = required("form");
+  const swap = required("swap");
   const disposeSearch = initDiffSearch(results);
   let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -45,8 +49,8 @@ export function initDiffTool(root: HTMLElement) {
     });
   }
   nested.addEventListener("change", render);
-  root.querySelector('[data-id=\"diff-form\"]')!.addEventListener("submit", event => { event.preventDefault(); render(); });
-  root.querySelector('[data-id=\"diff-swap\"]')!.addEventListener("click", () => {
+  form.addEventListener("submit", event => { event.preventDefault(); render(); });
+  swap.addEventListener("click", () => {
     [left.value, right.value] = [right.value, left.value];
     left.dispatchEvent(new Event("editor-update"));
     right.dispatchEvent(new Event("editor-update"));
