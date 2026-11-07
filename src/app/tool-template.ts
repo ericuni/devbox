@@ -13,3 +13,12 @@ export function cloneToolForm(template: HTMLFormElement, number: number): HTMLFo
   }
   return form;
 }
+
+export function toolElements(root: HTMLElement, tool: string) {
+  return function required<T extends HTMLElement = HTMLElement>(name: string): T {
+    const id = `${tool}-${name}`;
+    const element = root.querySelector<T>(`[data-id="${id}"]`);
+    if (!element) throw new Error(`${tool} template is missing element "${id}"`);
+    return element;
+  };
+}

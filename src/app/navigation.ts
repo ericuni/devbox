@@ -1,12 +1,14 @@
-const buttons = document.querySelectorAll<HTMLButtonElement>("[data-tool]");
-for (const button of buttons) {
-  button.addEventListener("click", () => {
-    for (const item of buttons) {
-      const selected = item === button;
-      item.classList.toggle("active", selected);
-      if (selected) item.setAttribute("aria-current", "page");
-      else item.removeAttribute("aria-current");
-      document.getElementById(item.getAttribute("aria-controls")!)!.hidden = !selected;
-    }
-  });
+export function initNavigation() {
+  const buttons = document.querySelectorAll<HTMLButtonElement>("[data-tool]");
+  for (const button of buttons) {
+    button.addEventListener("click", () => {
+      for (const item of buttons) {
+        const selected = item === button;
+        item.classList.toggle("active", selected);
+        if (selected) item.setAttribute("aria-current", "page");
+        else item.removeAttribute("aria-current");
+        document.getElementById(item.getAttribute("aria-controls")!)!.hidden = !selected;
+      }
+    });
+  }
 }

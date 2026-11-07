@@ -1,4 +1,4 @@
-import { initContentTools } from "../../editor/editor-tools";
+import { initContentTools } from "../../editor/content-tools";
 import { renderDiffValue } from "./diff-view";
 
 export function initDiffSearch(host: HTMLElement) {
