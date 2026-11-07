@@ -92,6 +92,10 @@ export function initContentTools(host: HTMLElement, label: HTMLElement, getText:
   });
   previous.addEventListener("click", () => show(active - 1, true));
   next.addEventListener("click", () => show(active + 1, true));
-  host.addEventListener("editor-update", () => refresh());
-  return () => { ++revision; clearTimeout(timer); };
+  return {
+    refreshSearch() {
+      if (input.value) refresh();
+    },
+    dispose() { ++revision; clearTimeout(timer); },
+  };
 }

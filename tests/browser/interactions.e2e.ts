@@ -124,11 +124,29 @@ test("Diff search preserves inline changes, navigates matches and copies the com
   const tableText = await results.locator("table tr").evaluateAll(rows => rows.map(row => Array.from(row.children, cell => cell.textContent ?? "").join("\t")).join("\n"));
   expect(await page.evaluate(() => window.testBridge.copied)).toEqual([tableText]);
   expect(tableText).toContain('修改\t.name\t"cat"\t"car"');
-  await search.press("Escape");
-  await expect(results.locator("mark")).toHaveCount(0);
   await panel.getByRole("button", { name: "交换左右" }).click();
   await expect(results.locator(".diff-inline-removed")).toHaveText("r");
   await expect(results.locator(".diff-inline-added")).toHaveText("t");
+  await expect(search).toHaveValue("ca");
+  await expect(results.locator("mark")).toHaveCount(2);
+  await expect(panel.locator(".editor-syntax").first()).toHaveText('{"name":"car"}');
+  await search.fill("");
+  await expect(results.locator("mark")).toHaveCount(0);
+  await expect(results.locator(".diff-inline-removed")).toHaveText("r");
+  await expect(results.locator(".diff-inline-added")).toHaveText("t");
+  await search.fill("car");
+  await search.press("Escape");
+  await expect(results.locator("mark")).toHaveCount(0);
+
+  const rewrites = await panel.evaluate(root => {
+    const observer = new MutationObserver(() => {});
+    observer.observe(root.querySelector("tbody")!, { subtree: true, childList: true });
+    root.querySelector("form")!.requestSubmit();
+    const records = observer.takeRecords();
+    observer.disconnect();
+    return records.filter(record => record.target instanceof HTMLPreElement).length;
+  });
+  expect(rewrites).toBe(0);
 });
 
 test("editor search scrolls overlays with the textarea and clipboard failures remain recoverable", async ({ page }) => {
