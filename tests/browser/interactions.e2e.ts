@@ -231,3 +231,19 @@ test("time rows convert and copy, and ignore pastes after typing or removing the
   await expect(panel.getByLabel("时间 2", { exact: true })).toHaveValue("");
   await expect(panel.locator(".time-output")).toBeEmpty();
 });
+
+test("tab initialization preserves content around the form template", async ({ page }) => {
+  await page.route("**/", async route => {
+    const response = await route.fetch();
+    const body = await response.text();
+    const html = body.replace(/<form\b[^>]*\bid="json-form"[^>]*>[\s\S]*?<\/form>/, form =>
+      '<form aria-label="Panel settings"></form>' + form + '<p>Panel footer</p>');
+    await route.fulfill({ response, body: html });
+  });
+  await page.reload();
+  const panel = page.locator("#json-panel");
+  await panel.getByRole("button", { name: "新建标签页" }).click();
+  await expect(panel.locator(":scope > :first-child")).toHaveAccessibleName("Panel settings");
+  await expect(panel.locator(":scope > :last-child")).toHaveText("Panel footer");
+  await expect(panel.getByRole("tabpanel").locator('[data-id="json-source"]')).toBeVisible();
+});
