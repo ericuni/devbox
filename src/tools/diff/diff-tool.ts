@@ -17,6 +17,8 @@ export function initDiffTool(root: HTMLElement) {
   const search = initDiffSearch(results);
   let timer: ReturnType<typeof setTimeout> | undefined;
 
+  const comparisons = new Map<boolean, ReturnType<typeof diffJSON>>();
+
   function clearResults() {
     rows.replaceChildren();
     results.hidden = true;
@@ -28,7 +30,12 @@ export function initDiffTool(root: HTMLElement) {
     clearResults();
     if (!left.value.trim() || !right.value.trim()) { status.textContent = "请输入左右两份 JSON."; return; }
     try {
-      const { differences, truncated } = diffJSON(left.value, right.value, nested.checked);
+      let comparison = comparisons.get(nested.checked);
+      if (!comparison) {
+        comparison = diffJSON(left.value, right.value, nested.checked);
+        comparisons.set(nested.checked, comparison);
+      }
+      const { differences, truncated } = comparison;
       const counts = { added: 0, removed: 0, changed: 0 };
       for (const diff of differences) counts[diff.kind]++;
       rows.append(createDiffRows(differences));
@@ -43,6 +50,7 @@ export function initDiffTool(root: HTMLElement) {
   }
   for (const input of [left, right]) {
     input.addEventListener("input", () => {
+      comparisons.clear();
       clearTimeout(timer);
       clearResults();
       status.textContent = "等待比较…";
@@ -52,6 +60,7 @@ export function initDiffTool(root: HTMLElement) {
   nested.addEventListener("change", render);
   form.addEventListener("submit", event => { event.preventDefault(); render(); });
   swap.addEventListener("click", () => {
+    comparisons.clear();
     const previousLeft = left.value;
     setEditorValue(left, right.value);
     setEditorValue(right, previousLeft);

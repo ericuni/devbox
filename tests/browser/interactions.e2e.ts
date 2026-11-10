@@ -247,3 +247,24 @@ test("tab initialization preserves content around the form template", async ({ p
   await expect(panel.locator(":scope > :last-child")).toHaveText("Panel footer");
   await expect(panel.getByRole("tabpanel").locator('[data-id="json-source"]')).toBeVisible();
 });
+
+test("large JSON keeps visible syntax aligned when search jumps to the last line", async ({ page }) => {
+  const editor = page.locator("#json-panel .editor").first();
+  const textarea = editor.locator("textarea");
+  await textarea.evaluate((input: HTMLTextAreaElement) => {
+    input.value = '[\n' + '  {"name":"value"},\n'.repeat(9000) + '  {"name":"needle"}\n]';
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  const syntax = editor.locator(".editor-syntax");
+  await expect(syntax.locator(".hljs-attr").first()).toHaveText('"name"');
+  expect(await syntax.locator(".hljs-attr").count()).toBeLessThan(100);
+  await editor.getByRole("button", { name: "搜索", exact: true }).click();
+  await editor.getByRole("searchbox").fill("needle");
+  await expect(syntax.locator(".hljs-string").last()).toHaveText('"needle"');
+  const token = await syntax.locator(".hljs-string").last().boundingBox();
+  const match = await editor.locator(".current-match").boundingBox();
+  expect(Math.abs(token!.y - match!.y)).toBeLessThan(2);
+  await textarea.fill('{"short":true}');
+  await expect(syntax.locator(".hljs-literal")).toHaveText("true");
+  await expect(syntax).toHaveText('{"short":true}');
+});

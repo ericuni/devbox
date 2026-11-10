@@ -81,3 +81,17 @@ test("uses jq paths for identifiers, arrays and escaped object keys", () => {
     '.["0"]', '.users[0].name', '.["a\\"b"]', '.["a.b"]', '.["line\\nbreak"]', '.["中文"]',
   ]);
 });
+
+test("validates identical embedded documents before skipping matching subtrees", () => {
+  const source = JSON.stringify({ list: [' {"id":1,"id":2}'] });
+  expect(diffJSON(source, source).differences).toEqual([]);
+  expect(() => diffJSON(source, source, true)).toThrow("重复键");
+});
+
+test("renders a removed embedded subtree with its own source offsets and exact numbers", () => {
+  const inner = '{"data":"[9007199254740993]"}';
+  const source = JSON.stringify({ list: [inner] });
+  expect(diffJSON(source, '{"list":[]}', true).differences).toEqual([{
+    kind: "removed", path: ".list[0]", left: '{\n  "data": [\n    9007199254740993\n  ]\n}', right: undefined,
+  }]);
+});

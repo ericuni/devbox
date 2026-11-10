@@ -2,6 +2,9 @@ import { initContentTools } from "./content-tools";
 import { highlightText } from "./text-search";
 import { highlightCode } from "./syntax-highlight";
 
+// Token markup for large documents can cost more than formatting and comparison combined.
+const viewportHighlightThreshold = 128 * 1024;
+
 // Textareas declare data-language (defaults to JSON); editor-update refreshes text and language.
 export function initEditorTools(root: HTMLElement) {
   const cleanups: (() => void)[] = [];
@@ -20,18 +23,53 @@ export function initEditorTools(root: HTMLElement) {
     surface.append(syntax, overlay, textarea);
     let lastText: string | undefined;
     let lastLanguage: string | undefined;
-    function updateSyntax() {
-      const language = textarea.dataset.language === "yaml" ? "yaml" : "json";
-      if (lastText === textarea.value && lastLanguage === language) return;
-      lastText = textarea.value;
-      lastLanguage = language;
-      syntax.innerHTML = highlightCode(textarea.value, language) + "\n";
-    }
+    let lineStarts: number[] = [];
+    const visibleCode = document.createElement("span");
+    let firstLine = -1, endLine = -1;
+    let lineHeight = 0;
+
     function syncScroll() {
       overlay.scrollTop = textarea.scrollTop;
       overlay.scrollLeft = textarea.scrollLeft;
-      syntax.scrollTop = textarea.scrollTop;
-      syntax.scrollLeft = textarea.scrollLeft;
+      if (!lineStarts.length) {
+        syntax.scrollTop = textarea.scrollTop;
+        syntax.scrollLeft = textarea.scrollLeft;
+        return;
+      }
+      const top = Math.max(0, textarea.scrollTop);
+      const firstVisible = Math.floor(top / lineHeight);
+      const endVisible = Math.min(lineStarts.length, Math.ceil((top + textarea.clientHeight) / lineHeight) + 1);
+      if (firstLine < 0 || firstVisible < firstLine || endVisible > endLine) {
+        firstLine = Math.max(0, firstVisible - 8);
+        endLine = Math.min(lineStarts.length, endVisible + 8);
+        const source = lastText!.slice(lineStarts[firstLine], lineStarts[endLine]);
+        visibleCode.innerHTML = highlightCode(source, "json") + "\n";
+      }
+      visibleCode.style.transform = `translate(${-textarea.scrollLeft}px, ${firstLine * lineHeight - top}px)`;
+    }
+
+    function updateSyntax() {
+      const language = textarea.dataset.language === "yaml" ? "yaml" : "json";
+      const text = textarea.value;
+      if (lastText === text && lastLanguage === language) return;
+      lastText = text;
+      lastLanguage = language;
+      lineStarts = [];
+      firstLine = endLine = -1;
+      const windowed = language === "json" && text.length > viewportHighlightThreshold;
+      surface.classList.toggle("windowed-json", windowed);
+      if (windowed) {
+        lineHeight = parseFloat(getComputedStyle(textarea).lineHeight);
+        lineStarts.push(0);
+        for (let i = text.indexOf("\n"); i !== -1; i = text.indexOf("\n", i + 1)) {
+          lineStarts.push(i + 1);
+        }
+        syntax.replaceChildren(visibleCode);
+        syntax.scrollTop = syntax.scrollLeft = 0;
+      } else {
+        syntax.innerHTML = highlightCode(text, language) + "\n";
+      }
+      syncScroll();
     }
     const resize = new ResizeObserver(() => {
       overlay.style.width = `${textarea.clientWidth}px`;

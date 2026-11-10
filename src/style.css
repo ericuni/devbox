@@ -106,6 +106,8 @@ footer { padding: 9px 22px; color: var(--muted); font-size: 10px; flex-shrink: 0
 .editor-surface { flex: 1; min-height: 0; position: relative; background: var(--editor); border: 1px solid transparent; border-radius: 6px; overflow: hidden; }
 .editor-surface textarea, .editor-highlight, .editor-syntax { position: absolute; inset: 0; border: 0; border-radius: 0; margin: 0; padding: 6px; font: 13px/1.2 var(--code-font); tab-size: 2; white-space: pre; letter-spacing: normal; }
 .editor-surface textarea { height: 100%; background: transparent; color: transparent; caret-color: var(--text); z-index: 2; }
+.editor-surface.windowed-json > * { line-height: 16px; }
+.windowed-json .editor-syntax > span { display: block; }
 .editor-surface textarea::selection { background: #007aff55; }
 .editor-syntax { color: var(--text); overflow: hidden; pointer-events: none; }
 .editor-highlight { z-index: 1; }

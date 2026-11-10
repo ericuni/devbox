@@ -14,24 +14,28 @@ export function parseJSON(source: string): Node {
   return root;
 }
 
+export function parseNestedJSON(value: string): Node | undefined {
+  if (!/^[ \t\r\n]*[\[{]/.test(value)) return undefined;
+  try { return parseJSON(value); } catch { return undefined; }
+}
+
 // Render from syntax nodes, never from JS objects or numeric values.
 export function formatJSON(source: string, sortKeys = false, nested = false): string {
   function render(node: Node, text: string, level: number, depth: number): string {
     if (depth > 256) throw new Error("JSON 嵌套超过 256 层");
     if (node.type === "string" && nested) {
-      let inner: Node | undefined;
-      try { inner = parseJSON(node.value as string); } catch { /* Keep non-JSON strings unchanged. */ }
-      if (inner?.type === "object" || inner?.type === "array") {
+      const inner = parseNestedJSON(node.value as string);
+      if (inner) {
         return render(inner, node.value as string, level, depth + 1);
       }
     }
     if (node.type !== "object" && node.type !== "array") {
       return text.slice(node.offset, node.offset + node.length);
     }
-    const children = [...(node.children ?? [])];
+    let children = node.children ?? [];
     const object = node.type === "object";
     if (object && sortKeys) {
-      children.sort((a, b) => {
+      children = [...children].sort((a, b) => {
         const left = a.children![0]!.value as string;
         const right = b.children![0]!.value as string;
         return left < right ? -1 : left > right ? 1 : 0;

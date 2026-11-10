@@ -2,6 +2,7 @@ import { findMatches } from "../../editor/text-search";
 import { diffParts, urlDifferences, type DiffPart } from "./diff-details";
 import type { JSONDifference } from "./json-diff";
 
+const inlineChanges = new WeakMap<JSONDifference, ReturnType<typeof diffParts>>();
 const content = new WeakMap<HTMLElement, DiffPart[]>();
 function createDiffValue(parts: DiffPart[]) {
   const pre = document.createElement("pre");
@@ -47,7 +48,11 @@ export function createDiffRows(differences: readonly JSONDifference[]): Document
   for (const diff of differences) {
     const row = document.createElement("tr");
     row.className = `diff-${diff.kind}`;
-    const parts = diffParts(diff.left, diff.right);
+    let parts = inlineChanges.get(diff);
+    if (!parts) {
+      parts = diffParts(diff.left, diff.right);
+      inlineChanges.set(diff, parts);
+    }
     for (const values of [[{ text: labels[diff.kind] }], [{ text: diff.path }], parts.left, parts.right]) {
       const cell = document.createElement("td");
       cell.append(createDiffValue(values));
