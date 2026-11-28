@@ -18,11 +18,14 @@ export function initJSONTool(root: HTMLElement) {
   const path = required<HTMLInputElement>("path");
   const copy = required<HTMLButtonElement>("path-copy");
   const feedback = required("path-feedback");
+  // 延迟到首次选中字段时才解析, 避免未使用路径功能时重复解析整份 JSON.
+  let resolvePathArgs: [source: string, output: string, nested: boolean] | undefined;
   let resolvePath: ReturnType<typeof createJSONPathResolver> | undefined;
   let pathRevision = 0;
   let lastOffset: number | undefined;
   function clearPath() {
     ++pathRevision;
+    resolvePathArgs = undefined;
     resolvePath = undefined;
     lastOffset = undefined;
     path.value = "";
@@ -31,7 +34,8 @@ export function initJSONTool(root: HTMLElement) {
     feedback.textContent = "";
   }
   function selectOffset(offset: number) {
-    if (!resolvePath || offset === lastOffset) return;
+    if (!resolvePathArgs || offset === lastOffset) return;
+    resolvePath ??= createJSONPathResolver(...resolvePathArgs);
     lastOffset = offset;
     ++pathRevision;
     path.value = resolvePath(offset) ?? "";
@@ -71,7 +75,7 @@ export function initJSONTool(root: HTMLElement) {
       const output = query.value === "" ? formatted : await JSONTool.query(formatted, query.value);
       if (current !== revision) return;
       setEditorValue(result, output);
-      if (query.value === "") resolvePath = createJSONPathResolver(source.value, output, nested.checked);
+      if (query.value === "") resolvePathArgs = [source.value, output, nested.checked];
       else path.placeholder = "自定义查询结果无法直接反推原始字段路径";
       status.textContent = output === "" ? "查询完成, 无结果." : "处理完成. 原始输入已保留.";
     } catch (error) {
