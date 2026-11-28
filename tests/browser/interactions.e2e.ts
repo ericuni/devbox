@@ -268,3 +268,52 @@ test("large JSON keeps visible syntax aligned when search jumps to the last line
   await expect(syntax.locator(".hljs-literal")).toHaveText("true");
   await expect(syntax).toHaveText('{"short":true}');
 });
+
+test("JSON result shows compact automatic gutter folding and preserves copy and search", async ({ page }) => {
+  const panel = page.locator("#json-panel").getByRole("tabpanel");
+  await panel.locator('[data-id="json-source"]').fill('{"nested":[{"needle":9007199254740993}],"next":true}');
+  await page.clock.runFor(400);
+  const result = panel.locator('[data-id="json-result"]');
+  const original = await result.inputValue();
+  const editor = result.locator("..").locator("..");
+  const view = editor.locator(".json-fold-view");
+  await expect(view).toBeVisible();
+  await expect(editor.getByRole("button", { name: "折叠视图", exact: true })).toHaveCount(0);
+  await expect(view.locator(".json-fold-line")).toHaveCount(original.split("\n").length);
+  expect(await view.locator(".json-fold-code").allTextContents()).toEqual(original.split("\n"));
+  const positions = await view.locator(".json-fold-line").evaluateAll(lines => lines.map(line => line.getBoundingClientRect().top));
+  for (let i = 1; i < positions.length; i++) expect(positions[i]! - positions[i - 1]!).toBe(16);
+  await view.getByRole("button", { name: "折叠第 2 行", exact: true }).click();
+  await expect(view.getByText("9007199254740993", { exact: true })).toHaveCount(0);
+  await expect(view.locator(".json-fold-code").nth(1)).toHaveText('  "nested": [ … ],');
+  await expect(view.locator(".json-fold-line")).toHaveCount(4);
+  await view.getByRole("button", { name: "展开第 2 行", exact: true }).click();
+  await expect(view.getByText("9007199254740993", { exact: true })).toBeVisible();
+  await view.getByRole("button", { name: "折叠第 1 行", exact: true }).click();
+  await editor.getByRole("button", { name: "Copy", exact: true }).click();
+  await expect.poll(() => page.evaluate(() => window.testBridge.copied.at(-1))).toBe(original);
+  await editor.getByRole("button", { name: "搜索", exact: true }).click();
+  await editor.getByRole("searchbox").fill("needle");
+  await expect(view).toBeHidden();
+  await expect(result).toHaveValue(original);
+  await expect(editor.locator(".search-count")).toHaveText("1/1");
+  await editor.getByRole("button", { name: "关闭搜索", exact: true }).click();
+  await expect(view).toBeVisible();
+  await view.getByRole("button", { name: "展开第 1 行", exact: true }).click();
+});
+
+test("large folded output renders visible rows and refreshes after replacing input", async ({ page }) => {
+  const panel = page.locator("#json-panel").getByRole("tabpanel");
+  const source = panel.locator('[data-id="json-source"]');
+  await source.fill(JSON.stringify(Array.from({ length: 2000 }, (_, index) => ({ index }))));
+  await page.clock.runFor(400);
+  const view = panel.locator(".json-fold-view");
+  expect(await view.locator(".json-fold-line").count()).toBeLessThan(100);
+  await view.evaluate(element => { element.scrollTop = element.scrollHeight; });
+  await expect(view.locator(".json-fold-code").last()).toHaveText("]");
+  await expect(view.getByText("1999", { exact: true })).toBeVisible();
+  await source.fill('{"fresh": [1, 2]}');
+  await page.clock.runFor(400);
+  await expect(view.getByRole("button", { name: "折叠第 1 行", exact: true })).toBeVisible();
+  await expect(view.locator(".json-fold-code").nth(1)).toContainText('"fresh"');
+});
