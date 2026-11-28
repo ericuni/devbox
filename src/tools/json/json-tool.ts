@@ -20,16 +20,19 @@ export function initJSONTool(root: HTMLElement) {
   const feedback = required("path-feedback");
   let resolvePath: ReturnType<typeof createJSONPathResolver> | undefined;
   let pathRevision = 0;
+  let lastOffset: number | undefined;
   function clearPath() {
     ++pathRevision;
     resolvePath = undefined;
+    lastOffset = undefined;
     path.value = "";
     path.placeholder = "在输出中选中字段, 显示 jq 语句";
     copy.disabled = true;
     feedback.textContent = "";
   }
   function selectOffset(offset: number) {
-    if (!resolvePath) return;
+    if (!resolvePath || offset === lastOffset) return;
+    lastOffset = offset;
     ++pathRevision;
     path.value = resolvePath(offset) ?? "";
     copy.disabled = !path.value;

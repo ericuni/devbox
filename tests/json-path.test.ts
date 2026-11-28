@@ -1,6 +1,24 @@
-import { expect, test } from "bun:test";
+import { afterEach, expect, mock, spyOn, test } from "bun:test";
+import * as jsonFormat from "../src/lib/json/json-format";
 import { formatJSON } from "../src/lib/json/json-format";
 import { createJSONPathResolver } from "../src/lib/json/json-path";
+
+afterEach(() => mock.restore());
+
+test("reuses nested parses across fields and keeps caches local to each resolver", () => {
+  const source = JSON.stringify({ outer: JSON.stringify({ inner: '{"a":1,"b":2}' }) });
+  const output = formatJSON(source, false, true);
+  const parse = spyOn(jsonFormat, "parseNestedJSON");
+  const resolve = createJSONPathResolver(source, output, true);
+  expect(parse).toHaveBeenCalledTimes(0);
+  expect(resolve(output.indexOf('"a"'))).toBe(".outer | fromjson | .inner | fromjson | .a");
+  expect(parse).toHaveBeenCalledTimes(2);
+  expect(resolve(output.indexOf('"b"'))).toBe(".outer | fromjson | .inner | fromjson | .b");
+  expect(parse).toHaveBeenCalledTimes(2);
+  const other = createJSONPathResolver(source, output, true);
+  expect(other(output.indexOf('"a"'))).toBe(".outer | fromjson | .inner | fromjson | .a");
+  expect(parse).toHaveBeenCalledTimes(4);
+});
 
 test("resolves sorted fields and array elements through recursively encoded JSON", () => {
   const source = JSON.stringify({ z: 0, data: [{ lynx_data: JSON.stringify({

@@ -2,11 +2,13 @@ import { afterEach, expect, mock, spyOn, test } from "bun:test";
 
 import { JSONTool } from "../src/mygo";
 import { initJSONTool } from "../src/tools/json/json-tool";
+import * as jsonPath from "../src/lib/json/json-path";
 
 class Element extends EventTarget {
   value = "";
   checked = false;
   textContent = "";
+  selectionStart = 0;
   classList = { add() {}, remove() {} };
 }
 
@@ -29,6 +31,36 @@ function mockQueries() {
 
 afterEach(() => mock.restore());
 const flush = async () => { await Promise.resolve(); await Promise.resolve(); };
+
+test("deduplicates selection events and resets the offset when output changes", () => {
+  const create = jsonPath.createJSONPathResolver;
+  const resolvers: ReturnType<typeof mock>[] = [];
+  spyOn(jsonPath, "createJSONPathResolver").mockImplementation((...args) => {
+    const resolve = mock(create(...args));
+    resolvers.push(resolve);
+    return resolve;
+  });
+  const { get, dispose } = instance();
+  get("source").value = '{"a":1,"b":2}';
+  get("form").dispatchEvent(new Event("submit"));
+  const result = get("result");
+  result.selectionStart = result.value.indexOf('"a"');
+  for (const event of ["select", "click", "keyup"]) result.dispatchEvent(new Event(event));
+  result.dispatchEvent(new CustomEvent("json-select-offset", { detail: result.selectionStart }));
+  expect(resolvers[0]).toHaveBeenCalledTimes(1);
+  expect(get("path").value).toBe(".a");
+  result.selectionStart = result.value.indexOf('"b"');
+  result.dispatchEvent(new Event("select"));
+  expect(resolvers[0]).toHaveBeenCalledTimes(2);
+  expect(get("path").value).toBe(".b");
+  get("source").value = '{"a":1,"c":2}';
+  get("form").dispatchEvent(new Event("submit"));
+  expect(get("path").value).toBe("");
+  result.dispatchEvent(new Event("select"));
+  expect(resolvers[1]).toHaveBeenCalledTimes(1);
+  expect(get("path").value).toBe(".c");
+  dispose();
+});
 
 test("local formatting and reversible options do not call Go; jq ignores stale responses", async () => {
   const pending = mockQueries();

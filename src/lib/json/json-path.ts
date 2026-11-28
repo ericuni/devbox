@@ -5,6 +5,7 @@ import { parseJSON, parseNestedJSON } from "./json-format";
 export function createJSONPathResolver(source: string, output: string, nested: boolean) {
   const original = parseJSON(source);
   const rendered = parseJSON(output);
+  const nestedNodes = new WeakMap<Node, Node | undefined>();
   return (offset: number): string | undefined => {
     let selected = findNodeAtOffset(rendered, offset);
     if (!selected) return;
@@ -15,7 +16,8 @@ export function createJSONPathResolver(source: string, output: string, nested: b
     let expression = ".";
     for (const segment of path) {
       if (nested && node.type === "string") {
-        const inner = parseNestedJSON(node.value as string);
+        if (!nestedNodes.has(node)) nestedNodes.set(node, parseNestedJSON(node.value as string));
+        const inner = nestedNodes.get(node);
         if (!inner) return;
         node = inner;
         expression += " | fromjson | .";
