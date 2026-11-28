@@ -42,6 +42,30 @@ export function initJSONFold(textarea: HTMLTextAreaElement, surface: HTMLElement
   const lineHeight = 16;
   const mounted = new Map<number, HTMLElement>();
   const measure = document.createElement("canvas").getContext("2d")!;
+  let allSelected = false;
+
+  function clearSelectAll() {
+    allSelected = false;
+    view.classList.remove("all-selected");
+  }
+  view.addEventListener("keydown", event => {
+    if ((event.metaKey || event.ctrlKey) && !event.altKey && event.key.toLowerCase() === "a") {
+      event.preventDefault();
+      window.getSelection()?.removeAllRanges();
+      allSelected = true;
+      view.classList.add("all-selected");
+    } else if (event.key === "Escape" || event.key.startsWith("Arrow") || event.key === "Home" || event.key === "End") {
+      clearSelectAll();
+    }
+  });
+  view.addEventListener("copy", event => {
+    if (!allSelected || !event.clipboardData) return;
+    event.preventDefault();
+    // Copy the source, including folded and unmounted rows, without the gutter.
+    event.clipboardData.setData("text/plain", textarea.value);
+  });
+  view.addEventListener("pointerdown", clearSelectAll);
+  view.addEventListener("focusout", clearSelectAll);
 
   function selectionRow(node: Node | null) {
     const element = node instanceof Element ? node : node?.parentElement;
@@ -151,6 +175,7 @@ export function initJSONFold(textarea: HTMLTextAreaElement, surface: HTMLElement
     paint();
   }
   function refresh() {
+    clearSelectAll();
     collapsed.clear();
     sourceLines = textarea.value.split("\n");
     offsets = [];
@@ -175,6 +200,7 @@ export function initJSONFold(textarea: HTMLTextAreaElement, surface: HTMLElement
   refresh();
   return {
     search(active: boolean) {
+      clearSelectAll();
       view.hidden = active;
       surface.classList.toggle("folding", !active);
       if (!active) paint();
