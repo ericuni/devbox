@@ -33,7 +33,6 @@ export function initJSONFold(textarea: HTMLTextAreaElement, surface: HTMLElement
   lines.className = "json-fold-lines";
   view.append(spacer, lines);
   surface.append(view);
-  surface.classList.add("folding");
   const collapsed = new Set<number>();
   let sourceLines: string[] = [];
   let offsets: number[] = [];
@@ -44,7 +43,7 @@ export function initJSONFold(textarea: HTMLTextAreaElement, surface: HTMLElement
   const measure = document.createElement("canvas").getContext("2d")!;
   const widths = new Map<string, number>();
   let measuredFont = "";
-  let paintedFirst = -1, paintedEnd = -1;
+  let paintedWindow = "";
   let hadSelection = false;
   let dragPointer: number | undefined;
   let allSelected = false;
@@ -59,7 +58,7 @@ export function initJSONFold(textarea: HTMLTextAreaElement, surface: HTMLElement
   heading.append(toggle);
   function updateView() {
     clearSelectAll();
-    view.hidden = textMode || searching;
+    view.hidden = textMode || searching || textarea.value === "";
     surface.classList.toggle("folding", !view.hidden);
     if (!view.hidden) paint();
   }
@@ -67,7 +66,7 @@ export function initJSONFold(textarea: HTMLTextAreaElement, surface: HTMLElement
     textMode = !textMode;
     toggle.setAttribute("aria-pressed", String(textMode));
     updateView();
-    (textMode ? textarea : view).focus();
+    (view.hidden ? textarea : view).focus();
     if (textMode) textarea.setSelectionRange(0, 0);
   });
 
@@ -123,34 +122,47 @@ export function initJSONFold(textarea: HTMLTextAreaElement, surface: HTMLElement
   }
   function paint() {
     let first = Math.max(0, Math.floor(view.scrollTop / lineHeight) - 8);
-    let end = Math.min(rows.length, first + Math.ceil(view.clientHeight / lineHeight) + 16);
-    // Keep a continuous DOM range so native selection and copy include every row.
+    const end = Math.min(rows.length, first + Math.ceil(view.clientHeight / lineHeight) + 16);
+    // Retain selected rows separately from the viewport after dragging ends.
     const selection = window.getSelection();
-    hadSelection = false;
-    const retainedNodes = selection && (!selection.isCollapsed || dragPointer !== undefined)
-      ? [selection.anchorNode, selection.focusNode] : [];
-    for (const node of retainedNodes) {
-      const index = selectionRow(node ?? null);
-      if (index !== undefined) {
-        hadSelection = true;
-        first = Math.min(first, index);
-        end = Math.max(end, index + 1);
+    const selectedRows = selection && (!selection.isCollapsed || dragPointer !== undefined)
+      ? [selectionRow(selection.anchorNode), selectionRow(selection.focusNode)]
+        .filter((index): index is number => index !== undefined) : [];
+    hadSelection = selectedRows.length > 0;
+    const windows: [number, number][] = [[first, end]];
+    if (hadSelection) {
+      const selectedFirst = Math.min(...selectedRows);
+      const selectedEnd = Math.max(...selectedRows) + 1;
+      if (dragPointer !== undefined) {
+        windows[0] = [Math.min(first, selectedFirst), Math.max(end, selectedEnd)];
+      } else {
+        windows.push([selectedFirst, selectedEnd]);
       }
     }
-    if (first === paintedFirst && end === paintedEnd) return;
-    paintedFirst = first;
-    paintedEnd = end;
+    windows.sort((a, b) => a[0] - b[0]);
+    if (windows.length === 2 && windows[1]![0] <= windows[0]![1]) {
+      windows[0]![1] = Math.max(windows[0]![1], windows[1]![1]);
+      windows.pop();
+    }
+    const windowKey = windows.map(([start, stop]) => `${start}:${stop}`).join(",");
+    if (windowKey === paintedWindow) return;
+    paintedWindow = windowKey;
+    first = windows[0]![0];
     lines.style.top = `${first * lineHeight}px`;
     for (const [index, line] of mounted) {
-      if (index < first || index >= end) {
+      if (!windows.some(([start, stop]) => index >= start && index < stop)) {
         line.remove();
         mounted.delete(index);
       }
     }
     let previous: HTMLElement | undefined;
-    for (let index = first; index < end; index++) {
+    let previousIndex = first - 1;
+    for (const [start, stop] of windows) for (let index = start; index < stop; index++) {
+      const marginTop = `${(index - previousIndex - 1) * lineHeight}px`;
+      previousIndex = index;
       const existing = mounted.get(index);
       if (existing) {
+        existing.style.marginTop = marginTop;
         previous = existing;
         continue;
       }
@@ -158,6 +170,7 @@ export function initJSONFold(textarea: HTMLTextAreaElement, surface: HTMLElement
       const line = document.createElement("div");
       line.className = "json-fold-line";
       line.dataset.row = String(index);
+      line.style.marginTop = marginTop;
       const gutter = document.createElement("span");
       gutter.className = "json-fold-gutter";
       const number = document.createElement("span");
@@ -225,7 +238,7 @@ export function initJSONFold(textarea: HTMLTextAreaElement, surface: HTMLElement
     spacer.style.width = `${Math.ceil(width) + 68}px`;
     lines.style.minWidth = `max(100%, ${Math.ceil(width) + 68}px)`;
     mounted.clear();
-    paintedFirst = paintedEnd = -1;
+    paintedWindow = "";
     lines.replaceChildren();
     spacer.style.height = `${rows.length * lineHeight}px`;
     paint();
@@ -234,7 +247,7 @@ export function initJSONFold(textarea: HTMLTextAreaElement, surface: HTMLElement
     widths.clear();
     clearSelectAll();
     collapsed.clear();
-    sourceLines = textarea.value.split("\n");
+    sourceLines = textarea.value ? textarea.value.split("\n") : [];
     offsets = [];
     let offset = 0;
     for (const line of sourceLines) { offsets.push(offset); offset += line.length + 1; }
@@ -248,6 +261,7 @@ export function initJSONFold(textarea: HTMLTextAreaElement, surface: HTMLElement
     }
     view.scrollTop = 0;
     project();
+    updateView();
   }
   const resize = new ResizeObserver(paint);
   resize.observe(view);
