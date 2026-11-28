@@ -302,6 +302,24 @@ test("JSON result shows compact automatic gutter folding and preserves copy and 
   await view.getByRole("button", { name: "展开第 1 行", exact: true }).click();
 });
 
+test("gutter widens so six-digit line numbers are not clipped", async ({ page }) => {
+  const panel = page.locator("#json-panel").getByRole("tabpanel");
+  await panel.locator('[data-id="json-source"]').fill("[" + "1,".repeat(100001) + "1]");
+  await page.clock.runFor(400);
+  const result = panel.locator('[data-id="json-result"]');
+  const editor = result.locator("..").locator("..");
+  const view = editor.locator(".json-fold-view");
+  const total = (await result.inputValue()).split("\n").length;
+  expect(total).toBeGreaterThan(99999);
+  await view.evaluate(element => { element.scrollTop = element.scrollHeight; });
+  const number = view.locator(".json-fold-gutter > span").last();
+  await expect(number).toHaveText(String(total));
+  const numberBox = (await number.boundingBox())!;
+  const gutterBox = (await view.locator(".json-fold-gutter").last().boundingBox())!;
+  expect(gutterBox.width).toBeGreaterThan(62);
+  expect(numberBox.x).toBeGreaterThanOrEqual(gutterBox.x);
+});
+
 test("text view supports keyboard partial selection and preserves folding across search", async ({ page, browserName }) => {
   const panel = page.locator("#json-panel").getByRole("tabpanel");
   await panel.locator('[data-id="json-source"]').fill('{"nested":{"value":1}}');
