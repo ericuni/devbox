@@ -46,6 +46,7 @@ export function initJSONFold(textarea: HTMLTextAreaElement, surface: HTMLElement
   let measuredFont = "";
   let paintedFirst = -1, paintedEnd = -1;
   let hadSelection = false;
+  let dragPointer: number | undefined;
   let allSelected = false;
 
   function clearSelectAll() {
@@ -68,7 +69,19 @@ export function initJSONFold(textarea: HTMLTextAreaElement, surface: HTMLElement
     // Copy the source, including folded and unmounted rows, without the gutter.
     event.clipboardData.setData("text/plain", textarea.value);
   });
-  view.addEventListener("pointerdown", clearSelectAll);
+  view.addEventListener("pointerdown", event => {
+    clearSelectAll();
+    if (event.button === 0 && (event.target as Element).closest(".json-fold-code")) dragPointer = event.pointerId;
+  });
+  function endDrag(event?: PointerEvent) {
+    if (dragPointer === undefined || (event && event.pointerId !== dragPointer)) return;
+    dragPointer = undefined;
+    paint();
+  }
+  document.addEventListener("pointerup", endDrag);
+  document.addEventListener("pointercancel", endDrag);
+  const onBlur = () => endDrag();
+  window.addEventListener("blur", onBlur);
   view.addEventListener("focusout", clearSelectAll);
 
   function selectionRow(node: Node | null) {
@@ -92,7 +105,9 @@ export function initJSONFold(textarea: HTMLTextAreaElement, surface: HTMLElement
     // Keep a continuous DOM range so native selection and copy include every row.
     const selection = window.getSelection();
     hadSelection = false;
-    for (const node of [selection?.anchorNode, selection?.focusNode]) {
+    const retainedNodes = selection && (!selection.isCollapsed || dragPointer !== undefined)
+      ? [selection.anchorNode, selection.focusNode] : [];
+    for (const node of retainedNodes) {
       const index = selectionRow(node ?? null);
       if (index !== undefined) {
         hadSelection = true;
@@ -232,6 +247,9 @@ export function initJSONFold(textarea: HTMLTextAreaElement, surface: HTMLElement
     dispose() {
       resize.disconnect();
       document.removeEventListener("selectionchange", selectionChanged);
+      document.removeEventListener("pointerup", endDrag);
+      document.removeEventListener("pointercancel", endDrag);
+      window.removeEventListener("blur", onBlur);
       textarea.removeEventListener("editor-update", refresh);
     },
   };
