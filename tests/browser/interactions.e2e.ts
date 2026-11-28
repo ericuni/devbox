@@ -631,3 +631,44 @@ test("selected output fields expose original jq paths and copy them in both view
   await expect(path).toHaveValue("");
   await expect(copy).toBeDisabled();
 });
+
+for (const rows of [100, 9000]) {
+  test(`search aligns ${rows} rows before the resize observer runs`, async ({ page }) => {
+    const editor = page.locator("#json-panel .editor").first();
+    const text = '[\n' + '  {"name":"value"},\n'.repeat(rows) + '  {"name":"needle"}\n]';
+    await editor.locator("textarea").evaluate((input: HTMLTextAreaElement, value) => {
+      input.value = value;
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    }, text);
+    await expect.poll(() => editor.evaluate(element => {
+      const textarea = element.querySelector("textarea")!;
+      return element.querySelector<HTMLElement>(".editor-highlight")!.clientHeight === textarea.clientHeight;
+    })).toBe(true);
+    const positions = await editor.evaluate(element => {
+      // Open and search in one task, before ResizeObserver can update the overlays.
+      const toggle = [...element.querySelectorAll("button")].find(button => button.textContent === "搜索")!;
+      toggle.click();
+      const input = element.querySelector<HTMLInputElement>('input[type="search"]')!;
+      input.value = "needle";
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      const textarea = element.querySelector("textarea")!;
+      const overlay = element.querySelector<HTMLElement>(".editor-highlight")!;
+      const syntax = element.querySelector<HTMLElement>(".editor-syntax")!;
+      const token = [...syntax.querySelectorAll(".hljs-string")].at(-1)!;
+      const match = overlay.querySelector(".current-match")!;
+      return {
+        textareaHeight: textarea.clientHeight,
+        overlayHeight: overlay.clientHeight,
+        syntaxHeight: syntax.clientHeight,
+        textareaTop: textarea.scrollTop,
+        overlayTop: overlay.scrollTop,
+        gap: Math.abs(token.getBoundingClientRect().y - match.getBoundingClientRect().y),
+      };
+    });
+    expect(positions.overlayHeight).toBe(positions.textareaHeight);
+    expect(positions.syntaxHeight).toBe(positions.textareaHeight);
+    expect(positions.textareaTop).toBeGreaterThan(0);
+    expect(positions.overlayTop).toBe(positions.textareaTop);
+    expect(positions.gap).toBeLessThan(2);
+  });
+}

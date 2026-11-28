@@ -28,8 +28,17 @@ export function initEditorTools(root: HTMLElement) {
     const visibleCode = document.createElement("span");
     let firstLine = -1, endLine = -1;
     let lineHeight = 0;
+    let viewportWidth = -1, viewportHeight = -1;
 
     function syncScroll() {
+      // 搜索栏改变布局后, 先同步尺寸, 避免旧视口限制高亮层的滚动范围.
+      const width = textarea.clientWidth, height = textarea.clientHeight;
+      if (width !== viewportWidth || height !== viewportHeight) {
+        viewportWidth = width;
+        viewportHeight = height;
+        overlay.style.width = syntax.style.width = `${width}px`;
+        overlay.style.height = syntax.style.height = `${height}px`;
+      }
       overlay.scrollTop = textarea.scrollTop;
       overlay.scrollLeft = textarea.scrollLeft;
       if (!lineStarts.length) {
@@ -72,13 +81,7 @@ export function initEditorTools(root: HTMLElement) {
       }
       syncScroll();
     }
-    const resize = new ResizeObserver(() => {
-      overlay.style.width = `${textarea.clientWidth}px`;
-      overlay.style.height = `${textarea.clientHeight}px`;
-      syntax.style.width = `${textarea.clientWidth}px`;
-      syntax.style.height = `${textarea.clientHeight}px`;
-      syncScroll();
-    });
+    const resize = new ResizeObserver(syncScroll);
     resize.observe(textarea);
     cleanups.push(() => resize.disconnect());
     textarea.addEventListener("scroll", syncScroll);
