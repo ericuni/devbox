@@ -445,6 +445,18 @@ test("folding reuses measured widths and refreshes them for new output", async (
   expect(await view.evaluate(element => element.scrollWidth)).toBeLessThan(width);
 });
 
+test("clicking folded output keeps virtualization while scrolling", async ({ page }) => {
+  const panel = page.locator("#json-panel").getByRole("tabpanel");
+  await panel.locator('[data-id="json-source"]').fill(JSON.stringify(Array.from({ length: 10000 }, (_, i) => `row-${i}`)));
+  await page.clock.runFor(400);
+  const view = panel.locator(".json-fold-view");
+  await view.locator(".json-fold-code").nth(2).click();
+  expect(await page.evaluate(() => window.getSelection()!.isCollapsed)).toBe(true);
+  await view.evaluate(element => { element.scrollTop = element.scrollHeight; });
+  await expect(view.locator(".json-fold-code").last()).toHaveText("]");
+  expect(await view.locator(".json-fold-line").count()).toBeLessThan(100);
+});
+
 test("folded output keeps a mouse drag anchor while scrolling", async ({ page }) => {
   const panel = page.locator("#json-panel").getByRole("tabpanel");
   await panel.locator('[data-id="json-source"]').fill(JSON.stringify(Array.from({ length: 1000 }, (_, i) => `row-${i}`)));
@@ -472,4 +484,24 @@ test("folded output keeps a mouse drag anchor while scrolling", async ({ page })
   expect(selection.anchor).toEqual(anchor);
   expect(selection.text).toContain('row-100');
   expect(selection.text).toContain('row-200');
+});
+
+test("folded output retains a pressed caret only until pointer release", async ({ page }) => {
+  const panel = page.locator("#json-panel").getByRole("tabpanel");
+  await panel.locator('[data-id="json-source"]').fill(JSON.stringify(Array.from({ length: 1000 }, (_, i) => `row-${i}`)));
+  await page.clock.runFor(400);
+  const view = panel.locator(".json-fold-view");
+  const start = await view.locator(".json-fold-code").nth(2).boundingBox();
+  await page.mouse.move(start!.x + 20, start!.y + 8);
+  await page.mouse.down();
+  expect(await page.evaluate(() => window.getSelection()!.isCollapsed)).toBe(true);
+  await view.evaluate(element => {
+    element.scrollTop = 3200;
+    element.dispatchEvent(new Event("scroll"));
+  });
+  await expect(view.locator('[data-row="2"]')).toHaveCount(1);
+  expect(await page.evaluate(() => window.getSelection()!.anchorNode!.textContent)).toBe('"row-1"');
+  await page.mouse.up();
+  await expect(view.locator('[data-row="2"]')).toHaveCount(0);
+  expect(await view.locator(".json-fold-line").count()).toBeLessThan(100);
 });
