@@ -2,17 +2,19 @@ import { afterEach, expect, mock, spyOn, test } from "bun:test";
 
 import { JSONTool } from "../src/mygo";
 import { initJSONTool } from "../src/tools/json/json-tool";
+import * as jsonPath from "../src/lib/json/json-path";
 
 class Element extends EventTarget {
   value = "";
   checked = false;
   textContent = "";
+  selectionStart = 0;
   classList = { add() {}, remove() {} };
 }
 
 function instance() {
   const elements = new Map<string, Element>();
-  for (const id of ["source", "result", "sort", "nested", "query", "status", "form", "reset"]) {
+  for (const id of ["source", "result", "sort", "nested", "query", "status", "form", "reset", "path", "path-copy", "path-feedback"]) {
     elements.set(`[data-id="json-${id}"]`, new Element());
   }
   const get = (id: string) => elements.get(`[data-id="json-${id}"]`)!;
@@ -29,6 +31,115 @@ function mockQueries() {
 
 afterEach(() => mock.restore());
 const flush = async () => { await Promise.resolve(); await Promise.resolve(); };
+
+test("creates the path resolver on first selection using the rendered snapshot and reuses it", () => {
+  const create = spyOn(jsonPath, "createJSONPathResolver");
+  const { get, dispose } = instance();
+  try {
+    const source = JSON.stringify({ data: '{"a":1,"b":2}' });
+    get("source").value = source;
+    get("form").dispatchEvent(new Event("submit"));
+    get("nested").checked = true;
+    get("nested").dispatchEvent(new Event("change"));
+    const output = get("result").value;
+    expect(create).not.toHaveBeenCalled();
+
+    // Change controls without rendering to verify that selection uses the saved snapshot.
+    get("source").value = '{"other":3}';
+    get("nested").checked = false;
+    get("result").selectionStart = output.indexOf('"a"');
+    get("result").dispatchEvent(new Event("select"));
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(create).toHaveBeenLastCalledWith(source, output, true);
+    expect(get("path").value).toBe(".data | fromjson | .a");
+    get("result").selectionStart = output.indexOf('"b"');
+    get("result").dispatchEvent(new Event("select"));
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(get("path").value).toBe(".data | fromjson | .b");
+
+    get("form").dispatchEvent(new Event("submit"));
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(get("path").value).toBe("");
+    const nextOutput = get("result").value;
+    get("result").selectionStart = nextOutput.indexOf('"other"');
+    get("result").dispatchEvent(new Event("select"));
+    expect(create).toHaveBeenCalledTimes(2);
+    expect(create).toHaveBeenLastCalledWith('{"other":3}', nextOutput, false);
+    expect(get("path").value).toBe(".other");
+  } finally {
+    dispose();
+  }
+});
+
+test("discards unconsumed path snapshots during edits, queries, invalid input and disposal", async () => {
+  const create = spyOn(jsonPath, "createJSONPathResolver");
+  const pending = mockQueries();
+  const { get, dispose } = instance();
+  const renderSource = () => {
+    get("source").value = '{"a":1}';
+    get("form").dispatchEvent(new Event("submit"));
+    get("result").selectionStart = get("result").value.indexOf('"a"');
+  };
+  const select = () => {
+    get("result").dispatchEvent(new Event("select"));
+    expect(create).not.toHaveBeenCalled();
+    expect(get("path").value).toBe("");
+  };
+  try {
+    renderSource();
+    get("source").dispatchEvent(new Event("input"));
+    select();
+    renderSource();
+    get("query").value = ".";
+    get("form").dispatchEvent(new Event("submit"));
+    select();
+    pending[0]!.resolve('{"a":1}');
+    await flush();
+    select();
+    get("query").value = "";
+    for (const source of ["{", ""]) {
+      renderSource();
+      get("source").value = source;
+      get("form").dispatchEvent(new Event("submit"));
+      select();
+    }
+    renderSource();
+    dispose();
+    select();
+  } finally {
+    dispose();
+  }
+});
+
+test("deduplicates selection events and resets the offset when output changes", () => {
+  const create = jsonPath.createJSONPathResolver;
+  const resolvers: ReturnType<typeof mock>[] = [];
+  spyOn(jsonPath, "createJSONPathResolver").mockImplementation((...args) => {
+    const resolve = mock(create(...args));
+    resolvers.push(resolve);
+    return resolve;
+  });
+  const { get, dispose } = instance();
+  get("source").value = '{"a":1,"b":2}';
+  get("form").dispatchEvent(new Event("submit"));
+  const result = get("result");
+  result.selectionStart = result.value.indexOf('"a"');
+  for (const event of ["select", "click", "keyup"]) result.dispatchEvent(new Event(event));
+  result.dispatchEvent(new CustomEvent("json-select-offset", { detail: result.selectionStart }));
+  expect(resolvers[0]).toHaveBeenCalledTimes(1);
+  expect(get("path").value).toBe(".a");
+  result.selectionStart = result.value.indexOf('"b"');
+  result.dispatchEvent(new Event("select"));
+  expect(resolvers[0]).toHaveBeenCalledTimes(2);
+  expect(get("path").value).toBe(".b");
+  get("source").value = '{"a":1,"c":2}';
+  get("form").dispatchEvent(new Event("submit"));
+  expect(get("path").value).toBe("");
+  result.dispatchEvent(new Event("select"));
+  expect(resolvers[1]).toHaveBeenCalledTimes(1);
+  expect(get("path").value).toBe(".c");
+  dispose();
+});
 
 test("local formatting and reversible options do not call Go; jq ignores stale responses", async () => {
   const pending = mockQueries();

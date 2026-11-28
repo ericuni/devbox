@@ -278,6 +278,22 @@ export function initJSONFold(textarea: HTMLTextAreaElement, surface: HTMLElement
   function selectionChanged() {
     const selection = window.getSelection();
     if (hadSelection || selectionRow(selection?.anchorNode ?? null) !== undefined || selectionRow(selection?.focusNode ?? null) !== undefined) paint();
+    if (!selection || allSelected || view.hidden) return;
+    const rowIndex = selectionRow(selection.anchorNode);
+    if (rowIndex === undefined || selectionRow(selection.focusNode) !== rowIndex) return;
+    const code = mounted.get(rowIndex)?.querySelector<HTMLElement>(".json-fold-code");
+    if (!code || !code.contains(selection.anchorNode) || !code.contains(selection.focusNode)) return;
+    const range = document.createRange();
+    range.selectNodeContents(code);
+    range.setEnd(selection.anchorNode!, selection.anchorOffset);
+    const anchor = range.toString().length;
+    range.setEnd(selection.focusNode!, selection.focusOffset);
+    const column = Math.min(anchor, range.toString().length);
+    const row = rows[rowIndex]!;
+    const offset = offsets[row.number - 1]! + column;
+    // Synthetic collapsed text has no corresponding source offset.
+    if (row.range && collapsed.has(row.range.start) && offset > row.range.start) return;
+    textarea.dispatchEvent(new CustomEvent("json-select-offset", { detail: offset }));
   }
   document.addEventListener("selectionchange", selectionChanged);
   textarea.addEventListener("editor-update", refresh);

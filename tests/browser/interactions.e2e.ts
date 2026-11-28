@@ -605,3 +605,70 @@ test("folded output retains a pressed caret only until pointer release", async (
   await expect(view.locator('[data-row="2"]')).toHaveCount(0);
   expect(await view.locator(".json-fold-line").count()).toBeLessThan(100);
 });
+
+test("selected output fields expose original jq paths and copy them in both views", async ({ page }) => {
+  const panel = page.locator("#json-panel");
+  const source = panel.locator('[data-id="json-source"]');
+  const path = panel.getByRole("textbox", { name: "从原始 JSON 取值的 jq 语句" });
+  const copy = panel.getByRole("button", { name: "复制 jq 语句", exact: true });
+  await source.fill(JSON.stringify({ data: [{ lynx_data: '{"room_id":7712753769875786532}' }] }));
+  await panel.locator('[data-id="json-nested"]').check();
+  const field = panel.locator(".json-fold-code .hljs-attr").filter({ hasText: '"room_id"' });
+  await field.dblclick();
+  await expect(path).toHaveValue(".data[0].lynx_data | fromjson | .room_id");
+  await copy.click();
+  await expect.poll(() => page.evaluate(() => window.testBridge.copied.at(-1))).toBe(".data[0].lynx_data | fromjson | .room_id");
+  await expect(panel.locator('[data-id="json-path-feedback"]')).toHaveText("已复制");
+  await panel.getByRole("button", { name: "文本视图", exact: true }).click();
+  await panel.locator('[data-id="json-result"]').evaluate((element: HTMLTextAreaElement) => {
+    const start = element.value.indexOf('"room_id"') + 1;
+    element.focus();
+    element.setSelectionRange(start, start + 7);
+    element.dispatchEvent(new Event("select"));
+  });
+  await expect(path).toHaveValue(".data[0].lynx_data | fromjson | .room_id");
+  await source.fill('{"other":1}');
+  await expect(path).toHaveValue("");
+  await expect(copy).toBeDisabled();
+});
+
+for (const rows of [100, 9000]) {
+  test(`search aligns ${rows} rows before the resize observer runs`, async ({ page }) => {
+    const editor = page.locator("#json-panel .editor").first();
+    const text = '[\n' + '  {"name":"value"},\n'.repeat(rows) + '  {"name":"needle"}\n]';
+    await editor.locator("textarea").evaluate((input: HTMLTextAreaElement, value) => {
+      input.value = value;
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    }, text);
+    await expect.poll(() => editor.evaluate(element => {
+      const textarea = element.querySelector("textarea")!;
+      return element.querySelector<HTMLElement>(".editor-highlight")!.clientHeight === textarea.clientHeight;
+    })).toBe(true);
+    const positions = await editor.evaluate(element => {
+      // Open and search in one task, before ResizeObserver can update the overlays.
+      const toggle = [...element.querySelectorAll("button")].find(button => button.textContent === "搜索")!;
+      toggle.click();
+      const input = element.querySelector<HTMLInputElement>('input[type="search"]')!;
+      input.value = "needle";
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      const textarea = element.querySelector("textarea")!;
+      const overlay = element.querySelector<HTMLElement>(".editor-highlight")!;
+      const syntax = element.querySelector<HTMLElement>(".editor-syntax")!;
+      const token = [...syntax.querySelectorAll(".hljs-string")].at(-1)!;
+      const match = overlay.querySelector(".current-match")!;
+      return {
+        textareaHeight: textarea.clientHeight,
+        overlayHeight: overlay.clientHeight,
+        syntaxHeight: syntax.clientHeight,
+        textareaTop: textarea.scrollTop,
+        overlayTop: overlay.scrollTop,
+        gap: Math.abs(token.getBoundingClientRect().y - match.getBoundingClientRect().y),
+      };
+    });
+    expect(positions.overlayHeight).toBe(positions.textareaHeight);
+    expect(positions.syntaxHeight).toBe(positions.textareaHeight);
+    expect(positions.textareaTop).toBeGreaterThan(0);
+    expect(positions.overlayTop).toBe(positions.textareaTop);
+    expect(positions.gap).toBeLessThan(2);
+  });
+}

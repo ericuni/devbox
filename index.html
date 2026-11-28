@@ -107,14 +107,32 @@
                   ></textarea>
                 </div>
               </div>
-              <p
-                id="json-status"
-                class="status"
-                role="status"
-                aria-live="polite"
-              >
-                输入内容后自动格式化.
-              </p>
+              <div class="json-footer">
+                <p
+                  id="json-status"
+                  class="status"
+                  role="status"
+                  aria-live="polite"
+                >
+                  输入内容后自动格式化.
+                </p>
+                <div class="json-path-bar">
+                  <input
+                    id="json-path"
+                    readonly
+                    aria-label="从原始 JSON 取值的 jq 语句"
+                    placeholder="在输出中选中字段, 显示 jq 语句"
+                  />
+                  <button
+                    id="json-path-copy"
+                    type="button"
+                    class="secondary editor-action"
+                    disabled
+                    aria-label="复制 jq 语句"
+                  >Copy</button>
+                  <span id="json-path-feedback" class="copy-feedback" role="status"></span>
+                </div>
+              </div>
             </form>
           </section>
           <section
