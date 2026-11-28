@@ -43,6 +43,8 @@ export function initJSONFold(textarea: HTMLTextAreaElement, surface: HTMLElement
   const measure = document.createElement("canvas").getContext("2d")!;
   const widths = new Map<string, number>();
   let measuredFont = "";
+  let measuredGutter = "";
+  let gutterWidth = 62;
   let paintedWindow = "";
   let hadSelection = false;
   let dragPointer: number | undefined;
@@ -220,6 +222,13 @@ export function initJSONFold(textarea: HTMLTextAreaElement, surface: HTMLElement
       widths.clear();
       measuredFont = measure.font;
     }
+    // Size the gutter from the widest line number so long numbers are not clipped.
+    const gutterKey = `${measure.font}:${sourceLines.length}`;
+    if (gutterKey !== measuredGutter) {
+      gutterWidth = Math.max(62, Math.ceil(measure.measureText(String(sourceLines.length)).width) + 24);
+      measuredGutter = gutterKey;
+    }
+    lines.style.setProperty("--json-gutter-width", `${gutterWidth}px`);
     let width = 0;
     for (const row of rows) {
       let rowWidth = widths.get(row.text);
@@ -235,8 +244,8 @@ export function initJSONFold(textarea: HTMLTextAreaElement, surface: HTMLElement
       }
       width = Math.max(width, rowWidth);
     }
-    spacer.style.width = `${Math.ceil(width) + 68}px`;
-    lines.style.minWidth = `max(100%, ${Math.ceil(width) + 68}px)`;
+    spacer.style.width = `${Math.ceil(width) + gutterWidth + 6}px`;
+    lines.style.minWidth = `max(100%, ${Math.ceil(width) + gutterWidth + 6}px)`;
     mounted.clear();
     paintedWindow = "";
     lines.replaceChildren();
