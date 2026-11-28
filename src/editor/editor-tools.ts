@@ -1,3 +1,4 @@
+import { initJSONFold } from "./json-fold";
 import { initContentTools } from "./content-tools";
 import { highlightText } from "./text-search";
 import { highlightCode } from "./syntax-highlight";
@@ -82,7 +83,9 @@ export function initEditorTools(root: HTMLElement) {
     cleanups.push(() => resize.disconnect());
     textarea.addEventListener("scroll", syncScroll);
     updateSyntax();
+    let folding: ReturnType<typeof initJSONFold> | undefined;
     const content = initContentTools(host, label, () => textarea.value, query => {
+      folding?.search(Boolean(query));
       const matches = highlightText(overlay, query ? textarea.value : "", query);
       overlay.append(document.createTextNode("\n"));
       syncScroll();
@@ -92,6 +95,10 @@ export function initEditorTools(root: HTMLElement) {
       textarea.scrollLeft = Math.max(0, mark.offsetLeft - 30);
       syncScroll();
     });
+    if (textarea.dataset.id === "json-result") {
+      folding = initJSONFold(textarea, surface);
+      cleanups.push(folding.dispose);
+    }
     function refresh() {
       updateSyntax();
       content.refreshSearch();
