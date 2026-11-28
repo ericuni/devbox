@@ -317,3 +317,77 @@ test("large folded output renders visible rows and refreshes after replacing inp
   await expect(view.getByRole("button", { name: "折叠第 1 行", exact: true })).toBeVisible();
   await expect(view.locator(".json-fold-code").nth(1)).toContainText('"fresh"');
 });
+
+test("folded output preserves selection across virtual windows", async ({ page }) => {
+  const panel = page.locator("#json-panel").getByRole("tabpanel");
+  await panel.locator('[data-id="json-source"]').fill(JSON.stringify(Array.from({ length: 1000 }, (_, i) => `row-${i}`)));
+  await page.clock.runFor(400);
+  const view = panel.locator(".json-fold-view");
+  await view.evaluate(element => {
+    const code = element.querySelectorAll(".json-fold-code")[2]!;
+    const text = code.querySelector("span")!.firstChild!;
+    window.getSelection()!.setBaseAndExtent(text, 1, text, 6);
+    element.scrollTop = 1;
+    element.dispatchEvent(new Event("scroll"));
+  });
+  expect(await page.evaluate(() => window.getSelection()!.toString())).toBe("row-1");
+  await view.evaluate(element => {
+    element.scrollTop = 3200;
+    element.dispatchEvent(new Event("scroll"));
+  });
+  expect(await page.evaluate(() => window.getSelection()!.toString())).toBe("row-1");
+  const selected = await view.evaluate(element => {
+    const selection = window.getSelection()!;
+    const code = element.querySelector('[data-row="200"] .json-fold-code')!;
+    selection.extend(code, code.childNodes.length);
+    return selection.toString();
+  });
+  for (let i = 1; i < 200; i++) expect(selected).toContain(`row-${i}`);
+  await page.evaluate(() => window.getSelection()!.removeAllRanges());
+  await page.clock.runFor(50);
+  expect(await view.locator(".json-fold-line").count()).toBeLessThan(100);
+});
+
+test("folded output keeps horizontal extent when its longest row unmounts", async ({ page }) => {
+  const panel = page.locator("#json-panel").getByRole("tabpanel");
+  await panel.locator('[data-id="json-source"]').fill(JSON.stringify(["long".repeat(500), ...Array(1000).fill("short")]));
+  await page.clock.runFor(400);
+  const view = panel.locator(".json-fold-view");
+  const before = await view.evaluate(element => {
+    element.scrollLeft = 1000;
+    return { width: element.scrollWidth, left: element.scrollLeft };
+  });
+  expect(before.left).toBe(1000);
+  await view.evaluate(element => { element.scrollTop = element.scrollHeight; });
+  await expect(view.locator(".json-fold-code").last()).toHaveText("]");
+  expect(await view.evaluate(element => ({ width: element.scrollWidth, left: element.scrollLeft }))).toEqual(before);
+});
+
+test("folded output keeps a mouse drag anchor while scrolling", async ({ page }) => {
+  const panel = page.locator("#json-panel").getByRole("tabpanel");
+  await panel.locator('[data-id="json-source"]').fill(JSON.stringify(Array.from({ length: 1000 }, (_, i) => `row-${i}`)));
+  await page.clock.runFor(400);
+  const view = panel.locator(".json-fold-view");
+  const start = await view.locator('.json-fold-code').nth(2).boundingBox();
+  await page.mouse.move(start!.x + 20, start!.y + 8);
+  await page.mouse.down();
+  await page.mouse.move(start!.x + 50, start!.y + 24, { steps: 3 });
+  const anchor = await page.evaluate(() => {
+    const selection = window.getSelection()!;
+    return { text: selection.anchorNode!.textContent, offset: selection.anchorOffset };
+  });
+  await view.evaluate(element => {
+    element.scrollTop = 3200;
+    element.dispatchEvent(new Event("scroll"));
+  });
+  const bounds = await view.boundingBox();
+  await page.mouse.move(start!.x + 60, bounds!.y + 100, { steps: 3 });
+  await page.mouse.up();
+  const selection = await page.evaluate(() => {
+    const selection = window.getSelection()!;
+    return { anchor: { text: selection.anchorNode!.textContent, offset: selection.anchorOffset }, text: selection.toString() };
+  });
+  expect(selection.anchor).toEqual(anchor);
+  expect(selection.text).toContain('row-100');
+  expect(selection.text).toContain('row-200');
+});

@@ -40,6 +40,14 @@ export function initJSONFold(textarea: HTMLTextAreaElement, surface: HTMLElement
   let ranges = new Map<number, FoldRange>();
   let rows: { number: number; text: string; range?: FoldRange }[] = [];
   const lineHeight = 16;
+  const mounted = new Map<number, HTMLElement>();
+  const measure = document.createElement("canvas").getContext("2d")!;
+
+  function selectionRow(node: Node | null) {
+    const element = node instanceof Element ? node : node?.parentElement;
+    const line = element?.closest<HTMLElement>(".json-fold-line");
+    return line && lines.contains(line) ? Number(line.dataset.row) : undefined;
+  }
 
   function lineAt(offset: number) {
     let low = 0, high = offsets.length;
@@ -51,14 +59,35 @@ export function initJSONFold(textarea: HTMLTextAreaElement, surface: HTMLElement
     return low;
   }
   function paint() {
-    const first = Math.max(0, Math.floor(view.scrollTop / lineHeight) - 8);
-    const end = Math.min(rows.length, first + Math.ceil(view.clientHeight / lineHeight) + 16);
+    let first = Math.max(0, Math.floor(view.scrollTop / lineHeight) - 8);
+    let end = Math.min(rows.length, first + Math.ceil(view.clientHeight / lineHeight) + 16);
+    // Keep a continuous DOM range so native selection and copy include every row.
+    const selection = window.getSelection();
+    for (const node of [selection?.anchorNode, selection?.focusNode]) {
+      const index = selectionRow(node ?? null);
+      if (index !== undefined) {
+        first = Math.min(first, index);
+        end = Math.max(end, index + 1);
+      }
+    }
     lines.style.top = `${first * lineHeight}px`;
-    lines.replaceChildren();
+    for (const [index, line] of mounted) {
+      if (index < first || index >= end) {
+        line.remove();
+        mounted.delete(index);
+      }
+    }
+    let previous: HTMLElement | undefined;
     for (let index = first; index < end; index++) {
+      const existing = mounted.get(index);
+      if (existing) {
+        previous = existing;
+        continue;
+      }
       const row = rows[index]!;
       const line = document.createElement("div");
       line.className = "json-fold-line";
+      line.dataset.row = String(index);
       const gutter = document.createElement("span");
       gutter.className = "json-fold-gutter";
       const number = document.createElement("span");
@@ -84,7 +113,9 @@ export function initJSONFold(textarea: HTMLTextAreaElement, surface: HTMLElement
       code.className = "json-fold-code";
       code.innerHTML = highlightCode(row.text, "json");
       line.append(gutter, code);
-      lines.append(line);
+      lines.insertBefore(line, previous ? previous.nextSibling : lines.firstChild);
+      mounted.set(index, line);
+      previous = line;
     }
   }
   function project() {
@@ -100,6 +131,22 @@ export function initJSONFold(textarea: HTMLTextAreaElement, surface: HTMLElement
       }
       rows.push({ number, text, range });
     }
+    // Measure all projected rows, independently of the virtual window.
+    measure.font = getComputedStyle(view).font;
+    let width = 0;
+    for (const row of rows) {
+      let extra = 0;
+      const text = row.text.replace(/\t/g, (_tab, offset: number) => {
+        const count = 8 - (offset + extra) % 8;
+        extra += count - 1;
+        return " ".repeat(count);
+      });
+      width = Math.max(width, measure.measureText(text).width);
+    }
+    spacer.style.width = `${Math.ceil(width) + 68}px`;
+    lines.style.minWidth = `max(100%, ${Math.ceil(width) + 68}px)`;
+    mounted.clear();
+    lines.replaceChildren();
     spacer.style.height = `${rows.length * lineHeight}px`;
     paint();
   }
@@ -123,6 +170,7 @@ export function initJSONFold(textarea: HTMLTextAreaElement, surface: HTMLElement
   const resize = new ResizeObserver(paint);
   resize.observe(view);
   view.addEventListener("scroll", paint);
+  document.addEventListener("selectionchange", paint);
   textarea.addEventListener("editor-update", refresh);
   refresh();
   return {
@@ -133,6 +181,7 @@ export function initJSONFold(textarea: HTMLTextAreaElement, surface: HTMLElement
     },
     dispose() {
       resize.disconnect();
+      document.removeEventListener("selectionchange", paint);
       textarea.removeEventListener("editor-update", refresh);
     },
   };
