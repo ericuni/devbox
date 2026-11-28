@@ -302,6 +302,21 @@ test("JSON result shows compact automatic gutter folding and preserves copy and 
   await view.getByRole("button", { name: "展开第 1 行", exact: true }).click();
 });
 
+test("multiline output selection excludes gutter line numbers", async ({ page }) => {
+  const panel = page.locator("#json-panel").getByRole("tabpanel");
+  await panel.locator('[data-id="json-source"]').fill('{"a":1}');
+  await page.clock.runFor(400);
+  const view = panel.locator(".json-fold-view");
+  const first = await view.locator(".json-fold-code").first().boundingBox();
+  const last = await view.locator(".json-fold-code").last().boundingBox();
+  await page.mouse.move(first!.x, first!.y + first!.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(last!.x + last!.width, last!.y + last!.height / 2, { steps: 10 });
+  await page.mouse.up();
+  expect(await page.evaluate(() => window.getSelection()!.toString())).toBe('{\n  "a": 1\n}');
+  await expect(view).not.toHaveClass(/all-selected/);
+});
+
 test("large folded output renders visible rows and refreshes after replacing input", async ({ page }) => {
   const panel = page.locator("#json-panel").getByRole("tabpanel");
   const source = panel.locator('[data-id="json-source"]');
