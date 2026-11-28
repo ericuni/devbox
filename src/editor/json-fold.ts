@@ -42,6 +42,10 @@ export function initJSONFold(textarea: HTMLTextAreaElement, surface: HTMLElement
   const lineHeight = 16;
   const mounted = new Map<number, HTMLElement>();
   const measure = document.createElement("canvas").getContext("2d")!;
+  const widths = new Map<string, number>();
+  let measuredFont = "";
+  let paintedFirst = -1, paintedEnd = -1;
+  let hadSelection = false;
   let allSelected = false;
 
   function clearSelectAll() {
@@ -87,13 +91,18 @@ export function initJSONFold(textarea: HTMLTextAreaElement, surface: HTMLElement
     let end = Math.min(rows.length, first + Math.ceil(view.clientHeight / lineHeight) + 16);
     // Keep a continuous DOM range so native selection and copy include every row.
     const selection = window.getSelection();
+    hadSelection = false;
     for (const node of [selection?.anchorNode, selection?.focusNode]) {
       const index = selectionRow(node ?? null);
       if (index !== undefined) {
+        hadSelection = true;
         first = Math.min(first, index);
         end = Math.max(end, index + 1);
       }
     }
+    if (first === paintedFirst && end === paintedEnd) return;
+    paintedFirst = first;
+    paintedEnd = end;
     lines.style.top = `${first * lineHeight}px`;
     for (const [index, line] of mounted) {
       if (index < first || index >= end) {
@@ -157,24 +166,35 @@ export function initJSONFold(textarea: HTMLTextAreaElement, surface: HTMLElement
     }
     // Measure all projected rows, independently of the virtual window.
     measure.font = getComputedStyle(view).font;
+    if (measure.font !== measuredFont) {
+      widths.clear();
+      measuredFont = measure.font;
+    }
     let width = 0;
     for (const row of rows) {
-      let extra = 0;
-      const text = row.text.replace(/\t/g, (_tab, offset: number) => {
-        const count = 8 - (offset + extra) % 8;
-        extra += count - 1;
-        return " ".repeat(count);
-      });
-      width = Math.max(width, measure.measureText(text).width);
+      let rowWidth = widths.get(row.text);
+      if (rowWidth === undefined) {
+        let extra = 0;
+        const text = row.text.replace(/\t/g, (_tab, offset: number) => {
+          const count = 8 - (offset + extra) % 8;
+          extra += count - 1;
+          return " ".repeat(count);
+        });
+        rowWidth = measure.measureText(text).width;
+        widths.set(row.text, rowWidth);
+      }
+      width = Math.max(width, rowWidth);
     }
     spacer.style.width = `${Math.ceil(width) + 68}px`;
     lines.style.minWidth = `max(100%, ${Math.ceil(width) + 68}px)`;
     mounted.clear();
+    paintedFirst = paintedEnd = -1;
     lines.replaceChildren();
     spacer.style.height = `${rows.length * lineHeight}px`;
     paint();
   }
   function refresh() {
+    widths.clear();
     clearSelectAll();
     collapsed.clear();
     sourceLines = textarea.value.split("\n");
@@ -195,7 +215,11 @@ export function initJSONFold(textarea: HTMLTextAreaElement, surface: HTMLElement
   const resize = new ResizeObserver(paint);
   resize.observe(view);
   view.addEventListener("scroll", paint);
-  document.addEventListener("selectionchange", paint);
+  function selectionChanged() {
+    const selection = window.getSelection();
+    if (hadSelection || selectionRow(selection?.anchorNode ?? null) !== undefined || selectionRow(selection?.focusNode ?? null) !== undefined) paint();
+  }
+  document.addEventListener("selectionchange", selectionChanged);
   textarea.addEventListener("editor-update", refresh);
   refresh();
   return {
@@ -207,7 +231,7 @@ export function initJSONFold(textarea: HTMLTextAreaElement, surface: HTMLElement
     },
     dispose() {
       resize.disconnect();
-      document.removeEventListener("selectionchange", paint);
+      document.removeEventListener("selectionchange", selectionChanged);
       textarea.removeEventListener("editor-update", refresh);
     },
   };
