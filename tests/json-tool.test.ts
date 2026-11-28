@@ -12,7 +12,7 @@ class Element extends EventTarget {
 
 function instance() {
   const elements = new Map<string, Element>();
-  for (const id of ["source", "result", "sort", "nested", "query", "status", "form", "reset"]) {
+  for (const id of ["source", "result", "sort", "nested", "query", "status", "form", "reset", "path", "path-copy", "path-feedback"]) {
     elements.set(`[data-id="json-${id}"]`, new Element());
   }
   const get = (id: string) => elements.get(`[data-id="json-${id}"]`)!;

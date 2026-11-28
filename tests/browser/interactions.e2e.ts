@@ -605,3 +605,29 @@ test("folded output retains a pressed caret only until pointer release", async (
   await expect(view.locator('[data-row="2"]')).toHaveCount(0);
   expect(await view.locator(".json-fold-line").count()).toBeLessThan(100);
 });
+
+test("selected output fields expose original jq paths and copy them in both views", async ({ page }) => {
+  const panel = page.locator("#json-panel");
+  const source = panel.locator('[data-id="json-source"]');
+  const path = panel.getByRole("textbox", { name: "从原始 JSON 取值的 jq 语句" });
+  const copy = panel.getByRole("button", { name: "复制 jq 语句", exact: true });
+  await source.fill(JSON.stringify({ data: [{ lynx_data: '{"room_id":7712753769875786532}' }] }));
+  await panel.locator('[data-id="json-nested"]').check();
+  const field = panel.locator(".json-fold-code .hljs-attr").filter({ hasText: '"room_id"' });
+  await field.dblclick();
+  await expect(path).toHaveValue(".data[0].lynx_data | fromjson | .room_id");
+  await copy.click();
+  await expect.poll(() => page.evaluate(() => window.testBridge.copied.at(-1))).toBe(".data[0].lynx_data | fromjson | .room_id");
+  await expect(panel.locator('[data-id="json-path-feedback"]')).toHaveText("已复制");
+  await panel.getByRole("button", { name: "文本视图", exact: true }).click();
+  await panel.locator('[data-id="json-result"]').evaluate((element: HTMLTextAreaElement) => {
+    const start = element.value.indexOf('"room_id"') + 1;
+    element.focus();
+    element.setSelectionRange(start, start + 7);
+    element.dispatchEvent(new Event("select"));
+  });
+  await expect(path).toHaveValue(".data[0].lynx_data | fromjson | .room_id");
+  await source.fill('{"other":1}');
+  await expect(path).toHaveValue("");
+  await expect(copy).toBeDisabled();
+});
