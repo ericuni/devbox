@@ -96,7 +96,7 @@ export function initEditorTools(root: HTMLElement) {
       syncScroll();
     });
     if (textarea.dataset.id === "json-result") {
-      folding = initJSONFold(textarea, surface);
+      folding = initJSONFold(textarea, surface, host.querySelector<HTMLElement>(".editor-heading")!);
       cleanups.push(folding.dispose);
     }
     function refresh() {
