@@ -392,7 +392,13 @@ test("folded output preserves selection across virtual windows", async ({ page }
     return selection.toString();
   });
   for (let i = 1; i < 200; i++) expect(selected).toContain(`row-${i}`);
-  await page.evaluate(() => window.getSelection()!.removeAllRanges());
+  await panel.locator("label").first().evaluate(element => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    const selection = window.getSelection()!;
+    selection.removeAllRanges();
+    selection.addRange(range);
+  });
   await page.clock.runFor(50);
   expect(await view.locator(".json-fold-line").count()).toBeLessThan(100);
 });
@@ -410,6 +416,33 @@ test("folded output keeps horizontal extent when its longest row unmounts", asyn
   await view.evaluate(element => { element.scrollTop = element.scrollHeight; });
   await expect(view.locator(".json-fold-code").last()).toHaveText("]");
   expect(await view.evaluate(element => ({ width: element.scrollWidth, left: element.scrollLeft }))).toEqual(before);
+});
+
+test("folding reuses measured widths and refreshes them for new output", async ({ page }) => {
+  const panel = page.locator("#json-panel").getByRole("tabpanel");
+  const source = panel.locator('[data-id="json-source"]');
+  await source.fill(JSON.stringify({ nested: ["long".repeat(500)], other: 1 }));
+  await page.clock.runFor(400);
+  const view = panel.locator(".json-fold-view");
+  const width = await view.evaluate(element => element.scrollWidth);
+  await view.getByRole("button", { name: "折叠第 2 行", exact: true }).click();
+  expect(await view.evaluate(element => element.scrollWidth)).toBeLessThan(width);
+  await view.getByRole("button", { name: "展开第 2 行", exact: true }).click();
+  expect(await view.evaluate(element => element.scrollWidth)).toBe(width);
+  await page.evaluate(() => {
+    const original = CanvasRenderingContext2D.prototype.measureText;
+    CanvasRenderingContext2D.prototype.measureText = function (text) {
+      document.body.dataset.measureCalls = String(Number(document.body.dataset.measureCalls ?? 0) + 1);
+      return original.call(this, text);
+    };
+  });
+  await view.getByRole("button", { name: "折叠第 2 行", exact: true }).click();
+  await view.getByRole("button", { name: "展开第 2 行", exact: true }).click();
+  expect(await page.evaluate(() => Number(document.body.dataset.measureCalls ?? 0))).toBe(0);
+  await source.fill('{"fresh":1}');
+  await page.clock.runFor(400);
+  expect(await page.evaluate(() => Number(document.body.dataset.measureCalls ?? 0))).toBeGreaterThan(0);
+  expect(await view.evaluate(element => element.scrollWidth)).toBeLessThan(width);
 });
 
 test("folded output keeps a mouse drag anchor while scrolling", async ({ page }) => {
