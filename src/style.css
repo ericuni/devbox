@@ -187,3 +187,5 @@ mark.current-match { background: #ffac47; outline: 1px solid #b26a00; }
 .json-fold-gutter button { position: absolute; right: 2px; width: 18px; height: 16px; padding: 0; border: 0; background: transparent; color: var(--muted); font: inherit; cursor: pointer; }
 .json-fold-gutter button:hover { color: var(--text); }
 .json-fold-code { padding-right: 6px; }
+.json-fold-view.all-selected .json-fold-code { background: Highlight; color: HighlightText; }
+.json-fold-view.all-selected .json-fold-code * { color: inherit; }

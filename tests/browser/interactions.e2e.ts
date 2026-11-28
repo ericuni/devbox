@@ -318,6 +318,40 @@ test("large folded output renders visible rows and refreshes after replacing inp
   await expect(view.locator(".json-fold-code").nth(1)).toContainText('"fresh"');
 });
 
+test("Select All and keyboard copy include the complete large folded result", async ({ page }) => {
+  const panel = page.locator("#json-panel").getByRole("tabpanel");
+  await panel.locator('[data-id="json-source"]').fill(JSON.stringify(Array.from({ length: 2000 }, (_, index) => ({ index }))));
+  await page.clock.runFor(400);
+  const original = await panel.locator('[data-id="json-result"]').inputValue();
+  const view = panel.locator(".json-fold-view");
+  // Observe the native copy event after the result handler populates its data.
+  await page.evaluate(() => document.addEventListener("copy", event => {
+    window.testBridge.copied.push(event.clipboardData!.getData("text/plain"));
+  }));
+  for (const modifier of ["Meta", "Control"]) {
+    await page.evaluate(() => { window.testBridge.copied = []; });
+    await view.focus();
+    await view.press(`${modifier}+a`);
+    await expect(view).toHaveClass(/all-selected/);
+    expect(await page.evaluate(() => window.getSelection()!.toString())).toBe("");
+    expect(await view.locator(".json-fold-line").count()).toBeLessThan(100);
+    await view.press("ControlOrMeta+c");
+    await expect.poll(() => page.evaluate(() => window.testBridge.copied.at(-1))).toBe(original);
+    await view.press("Escape");
+    await expect(view).not.toHaveClass(/all-selected/);
+  }
+  await view.getByRole("button", { name: "折叠第 1 行", exact: true }).click();
+  await page.evaluate(() => { window.testBridge.copied = []; });
+  await view.press("ControlOrMeta+a");
+  await view.press("ControlOrMeta+c");
+  await expect.poll(() => page.evaluate(() => window.testBridge.copied.at(-1))).toBe(original);
+  await view.locator(".json-fold-code").click();
+  await expect(view).not.toHaveClass(/all-selected/);
+  await view.press("ControlOrMeta+a");
+  await panel.locator('[data-id="json-source"]').focus();
+  await expect(view).not.toHaveClass(/all-selected/);
+});
+
 test("folded output preserves selection across virtual windows", async ({ page }) => {
   const panel = page.locator("#json-panel").getByRole("tabpanel");
   await panel.locator('[data-id="json-source"]').fill(JSON.stringify(Array.from({ length: 1000 }, (_, i) => `row-${i}`)));
