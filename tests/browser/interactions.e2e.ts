@@ -302,6 +302,46 @@ test("JSON result shows compact automatic gutter folding and preserves copy and 
   await view.getByRole("button", { name: "展开第 1 行", exact: true }).click();
 });
 
+test("text view supports keyboard partial selection and preserves folding across search", async ({ page, browserName }) => {
+  const panel = page.locator("#json-panel").getByRole("tabpanel");
+  await panel.locator('[data-id="json-source"]').fill('{"nested":{"value":1}}');
+  await page.clock.runFor(400);
+  const result = panel.locator('[data-id="json-result"]');
+  const editor = result.locator("..").locator("..");
+  const view = panel.locator(".json-fold-view");
+  await view.getByRole("button", { name: "折叠第 2 行", exact: true }).click();
+  await editor.getByRole("button", { name: "搜索", exact: true }).focus();
+  await page.keyboard.press(browserName === "webkit" ? "Alt+Tab" : "Tab");
+  const toggle = editor.getByRole("button", { name: "文本视图", exact: true });
+  await expect(toggle).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(result).toBeFocused();
+  await expect(view).toBeHidden();
+  const original = await result.inputValue();
+  await expect(result).toHaveAttribute("readonly", "");
+  // WebKit does not extend selections with arrow keys in native readonly textareas.
+  if (browserName !== "webkit") {
+    await page.keyboard.press("Shift+ArrowRight");
+    expect(await result.evaluate((element: HTMLTextAreaElement) => element.value.slice(element.selectionStart, element.selectionEnd))).toBe("{");
+    await page.keyboard.press("Shift+ArrowDown");
+    const selected = await result.evaluate((element: HTMLTextAreaElement) => element.value.slice(element.selectionStart, element.selectionEnd));
+    expect(selected).toContain("\n");
+    expect(selected.length).toBeLessThan(original.length);
+  }
+  await page.keyboard.press("x");
+  await expect(result).toHaveValue(original);
+  await editor.getByRole("button", { name: "搜索", exact: true }).click();
+  await editor.getByRole("searchbox").fill("value");
+  await editor.getByRole("searchbox").press("Escape");
+  await expect(view).toBeHidden();
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press(browserName === "webkit" ? "Alt+Tab" : "Tab");
+  await expect(toggle).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(view).toBeFocused();
+  await expect(view.getByRole("button", { name: "展开第 2 行", exact: true })).toBeVisible();
+});
+
 test("multiline output selection excludes gutter line numbers", async ({ page }) => {
   const panel = page.locator("#json-panel").getByRole("tabpanel");
   await panel.locator('[data-id="json-source"]').fill('{"a":1}');

@@ -23,7 +23,7 @@ export function jsonFoldRanges(text: string): FoldRange[] {
   return stack.length ? [] : roots;
 }
 
-export function initJSONFold(textarea: HTMLTextAreaElement, surface: HTMLElement) {
+export function initJSONFold(textarea: HTMLTextAreaElement, surface: HTMLElement, heading: HTMLElement) {
   const view = document.createElement("div");
   view.className = "json-fold-view";
   view.setAttribute("aria-label", "JSON 结果");
@@ -48,6 +48,28 @@ export function initJSONFold(textarea: HTMLTextAreaElement, surface: HTMLElement
   let hadSelection = false;
   let dragPointer: number | undefined;
   let allSelected = false;
+  let textMode = false;
+  let searching = false;
+  const toggle = document.createElement("button");
+  toggle.type = "button";
+  toggle.className = "secondary editor-action";
+  toggle.textContent = "文本视图";
+  toggle.title = "使用文本光标选择和复制部分内容";
+  toggle.setAttribute("aria-pressed", "false");
+  heading.append(toggle);
+  function updateView() {
+    clearSelectAll();
+    view.hidden = textMode || searching;
+    surface.classList.toggle("folding", !view.hidden);
+    if (!view.hidden) paint();
+  }
+  toggle.addEventListener("click", () => {
+    textMode = !textMode;
+    toggle.setAttribute("aria-pressed", String(textMode));
+    updateView();
+    (textMode ? textarea : view).focus();
+    if (textMode) textarea.setSelectionRange(0, 0);
+  });
 
   function clearSelectAll() {
     allSelected = false;
@@ -239,12 +261,12 @@ export function initJSONFold(textarea: HTMLTextAreaElement, surface: HTMLElement
   refresh();
   return {
     search(active: boolean) {
-      clearSelectAll();
-      view.hidden = active;
-      surface.classList.toggle("folding", !active);
-      if (!active) paint();
+      searching = active;
+      toggle.disabled = active;
+      updateView();
     },
     dispose() {
+      toggle.remove();
       resize.disconnect();
       document.removeEventListener("selectionchange", selectionChanged);
       document.removeEventListener("pointerup", endDrag);
