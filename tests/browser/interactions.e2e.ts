@@ -407,9 +407,38 @@ test("Select All and keyboard copy include the complete large folded result", as
   await expect(view).not.toHaveClass(/all-selected/);
 });
 
+test("empty JSON output preserves the placeholder", async ({ page }) => {
+  const panel = page.locator("#json-panel").getByRole("tabpanel");
+  const result = panel.locator('[data-id="json-result"]');
+  const view = panel.locator(".json-fold-view");
+  await expect(result).toBeVisible();
+  await expect(result).toHaveAttribute("placeholder", "格式化结果显示在这里");
+  await expect(view).toBeHidden();
+  await expect(view.locator(".json-fold-line")).toHaveCount(0);
+  await panel.locator('[data-id="json-source"]').fill('{"a":1}');
+  await page.clock.runFor(400);
+  await expect(view).toBeVisible();
+  await panel.locator('[data-id="json-source"]').fill("");
+  await page.clock.runFor(400);
+  await expect(result).toBeVisible();
+  await expect(result).toHaveValue("");
+  await expect(view).toBeHidden();
+  await expect(view.locator(".json-fold-line")).toHaveCount(0);
+  await panel.locator('[data-id="json-source"]').fill('{"a":1}');
+  await page.clock.runFor(400);
+  await panel.locator('[data-id="json-query"]').fill("empty");
+  await page.clock.runFor(400);
+  await expect.poll(() => page.evaluate(() => window.testBridge.queries.length)).toBe(1);
+  await page.evaluate(() => window.testBridge.queries[0]!.resolve(""));
+  await expect(result).toHaveValue("");
+  await expect(result).toBeVisible();
+  await expect(view).toBeHidden();
+  await expect(view.locator(".json-fold-line")).toHaveCount(0);
+});
+
 test("folded output preserves selection across virtual windows", async ({ page }) => {
   const panel = page.locator("#json-panel").getByRole("tabpanel");
-  await panel.locator('[data-id="json-source"]').fill(JSON.stringify(Array.from({ length: 1000 }, (_, i) => `row-${i}`)));
+  await panel.locator('[data-id="json-source"]').fill(JSON.stringify(Array.from({ length: 10000 }, (_, i) => `row-${i}`)));
   await page.clock.runFor(400);
   const view = panel.locator(".json-fold-view");
   await view.evaluate(element => {
@@ -425,12 +454,25 @@ test("folded output preserves selection across virtual windows", async ({ page }
     element.dispatchEvent(new Event("scroll"));
   });
   expect(await page.evaluate(() => window.getSelection()!.toString())).toBe("row-1");
-  const selected = await view.evaluate(element => {
+  await view.evaluate(element => {
+    element.scrollTop = element.scrollHeight;
+    element.dispatchEvent(new Event("scroll"));
+  });
+  expect(await page.evaluate(() => window.getSelection()!.toString())).toBe("row-1");
+  expect(await view.locator(".json-fold-line").count()).toBeLessThan(100);
+  await expect(view.locator('[data-row="10000"]')).toBeInViewport();
+  await view.evaluate(element => {
+    element.scrollTop = 3200;
+    element.dispatchEvent(new Event("scroll"));
+  });
+  expect(await view.locator(".json-fold-line").count()).toBeLessThan(100);
+  await view.evaluate(element => {
     const selection = window.getSelection()!;
     const code = element.querySelector('[data-row="200"] .json-fold-code')!;
     selection.extend(code, code.childNodes.length);
-    return selection.toString();
   });
+  await page.clock.runFor(50);
+  const selected = await page.evaluate(() => window.getSelection()!.toString());
   for (let i = 1; i < 200; i++) expect(selected).toContain(`row-${i}`);
   await panel.locator("label").first().evaluate(element => {
     const range = document.createRange();
