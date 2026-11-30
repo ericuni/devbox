@@ -1,0 +1,32 @@
+import { test, expect } from "./fixtures";
+
+test("URL parser handles custom schemes, nested values, filtering and isolated tabs", async ({ page }) => {
+  await page.getByRole("button", { name: "URL 解析", exact: false }).click();
+  const panel = page.locator("#url-panel");
+  const view = panel.getByRole("tabpanel");
+  const source = view.locator('[data-id="url-source"]');
+  const result = view.locator('[data-id="url-result"]');
+  const json = '{"room_id":7713868970721692431,"inner":"{\\"a\\":1}"}';
+  const url = `sslocal://webcast_room?room_id=7713868970721692431&params=${encodeURIComponent(json)}&x=a+b&x=2`;
+  await source.fill(url);
+  await expect(view.getByRole("table", { name: "URL 组成" })).toContainText("webcast_room");
+  await expect(view.locator('[data-id="url-parameters"] tr')).toHaveCount(4);
+  await expect(result).toHaveValue(/7713868970721692431/);
+  await view.getByLabel("嵌套解析 JSON").check();
+  await expect(result).toHaveValue(/"room_id": 7713868970721692431/);
+  await expect(result).toHaveValue(/"inner": \{/);
+  await view.getByLabel("+ 作为空格", { exact: true }).uncheck();
+  await expect(result).toHaveValue(/a\+b/);
+  await view.getByRole("searchbox").fill("room_id");
+  await expect(view.locator('[data-id="url-parameters"] tr')).toHaveCount(2);
+  await panel.getByRole("button", { name: "新建标签页" }).click();
+  await expect(source).toHaveValue("");
+  await panel.getByRole("tab", { name: "Tab 1", exact: true }).click();
+  await expect(source).toHaveValue(url);
+  await source.fill("https://[");
+  await expect(result).toHaveValue("");
+  await expect(source).toHaveAttribute("aria-invalid", "true");
+  await view.getByRole("button", { name: "清空", exact: true }).click();
+  await expect(source).toHaveValue("");
+  await expect(view.locator('[data-id="url-parts"] tr')).toHaveCount(0);
+});

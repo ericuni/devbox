@@ -7,11 +7,14 @@ import { initJSONTool } from "./tools/json/json-tool";
 import { initYAMLTool } from "./tools/yaml/yaml-tool";
 import { initDiffTool } from "./tools/diff/diff-tool";
 
+import { initURLTool } from "./tools/url/url-tool";
+
 initNavigation();
 initToolTabs([
   { id: "json", init: initJSONTool },
   { id: "yaml", init: initYAMLTool },
   { id: "diff", init: initDiffTool },
+  { id: "url", init: initURLTool },
 ]);
 initTimeTool();
 initHeaderClock();

@@ -196,3 +196,14 @@ mark.current-match { background: #ffac47; outline: 1px solid #b26a00; }
 .json-fold-code { padding-right: 6px; }
 .json-fold-view.all-selected .json-fold-code { background: Highlight; color: HighlightText; }
 .json-fold-view.all-selected .json-fold-code * { color: inherit; }
+
+.url-source-label { margin: 10px 0 6px; font-weight: 500; }
+.tool-form > textarea.url-source { flex: 0 0 90px; white-space: pre-wrap; overflow-wrap: anywhere; padding: 10px; }
+.url-breakdown { min-height: 0; overflow: auto; border: 1px solid var(--border); border-radius: 6px; padding: 10px; background: var(--editor); }
+.url-breakdown h3 { margin: 0 0 10px; font-size: 13px; font-weight: 500; }
+.url-breakdown h3:not(:first-child) { margin-top: 18px; }
+.url-breakdown input { width: 100%; margin-bottom: 8px; }
+.url-breakdown table { width: 100%; table-layout: fixed; border-collapse: collapse; }
+.url-breakdown th, .url-breakdown td { padding: 8px 6px; border-bottom: 1px solid var(--border); vertical-align: top; text-align: left; }
+.url-breakdown th { width: 30%; overflow-wrap: anywhere; font-weight: 400; color: var(--muted); }
+.url-breakdown pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: 12px/1.5 var(--code-font); }
