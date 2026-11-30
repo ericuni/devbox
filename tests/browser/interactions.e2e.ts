@@ -616,6 +616,10 @@ test("selected output fields expose original jq paths and copy them in both view
   const field = panel.locator(".json-fold-code .hljs-attr").filter({ hasText: '"room_id"' });
   await field.dblclick();
   await expect(path).toHaveValue(".data[0].lynx_data | fromjson | .room_id");
+  const copyValue = panel.getByRole("button", { name: "复制值", exact: true });
+  await copyValue.click();
+  await expect.poll(() => page.evaluate(() => window.testBridge.copied.at(-1))).toBe("7712753769875786532");
+  await expect(panel.locator('[data-id="json-path-feedback"]')).toHaveText("值已复制");
   await copy.click();
   await expect.poll(() => page.evaluate(() => window.testBridge.copied.at(-1))).toBe(".data[0].lynx_data | fromjson | .room_id");
   await expect(panel.locator('[data-id="json-path-feedback"]')).toHaveText("已复制");
@@ -630,6 +634,7 @@ test("selected output fields expose original jq paths and copy them in both view
   await source.fill('{"other":1}');
   await expect(path).toHaveValue("");
   await expect(copy).toBeDisabled();
+  await expect(copyValue).toBeDisabled();
 });
 
 for (const rows of [100, 9000]) {

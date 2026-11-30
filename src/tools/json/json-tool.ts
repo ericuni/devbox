@@ -2,7 +2,7 @@ import { toolElements } from "../../app/tool-template";
 import { setEditorValue } from "../../editor/editor-value";
 import { JSONTool } from "../../mygo";
 import { formatJSON } from "../../lib/json/json-format";
-import { createJSONPathResolver } from "../../lib/json/json-path";
+import { createJSONSelectionResolver } from "../../lib/json/json-path";
 import { copyText } from "../../platform/clipboard";
 
 export function initJSONTool(root: HTMLElement) {
@@ -17,10 +17,12 @@ export function initJSONTool(root: HTMLElement) {
   const reset = required("reset");
   const path = required<HTMLInputElement>("path");
   const copy = required<HTMLButtonElement>("path-copy");
+  const copyValue = required<HTMLButtonElement>("value-copy");
+  let selectedValue: (() => string) | undefined;
   const feedback = required("path-feedback");
   // 延迟到首次选中字段时才解析, 避免未使用路径功能时重复解析整份 JSON.
   let resolvePathArgs: [source: string, output: string, nested: boolean] | undefined;
-  let resolvePath: ReturnType<typeof createJSONPathResolver> | undefined;
+  let resolvePath: ReturnType<typeof createJSONSelectionResolver> | undefined;
   let pathRevision = 0;
   let lastOffset: number | undefined;
   function clearPath() {
@@ -31,14 +33,19 @@ export function initJSONTool(root: HTMLElement) {
     path.value = "";
     path.placeholder = "在输出中选中字段, 显示 jq 语句";
     copy.disabled = true;
+    copyValue.disabled = true;
+    selectedValue = undefined;
     feedback.textContent = "";
   }
   function selectOffset(offset: number) {
     if (!resolvePathArgs || offset === lastOffset) return;
-    resolvePath ??= createJSONPathResolver(...resolvePathArgs);
+    resolvePath ??= createJSONSelectionResolver(...resolvePathArgs);
     lastOffset = offset;
     ++pathRevision;
-    path.value = resolvePath(offset) ?? "";
+    const selection = resolvePath(offset);
+    path.value = selection?.path ?? "";
+    selectedValue = selection?.value;
+    copyValue.disabled = !selectedValue;
     copy.disabled = !path.value;
     feedback.textContent = "";
   }
@@ -52,6 +59,16 @@ export function initJSONTool(root: HTMLElement) {
     try {
       await copyText(path.value);
       if (current === pathRevision) feedback.textContent = "已复制";
+    } catch {
+      if (current === pathRevision) feedback.textContent = "复制失败";
+    }
+  });
+  copyValue.addEventListener("click", async () => {
+    if (!selectedValue) return;
+    const current = ++pathRevision;
+    try {
+      await copyText(selectedValue());
+      if (current === pathRevision) feedback.textContent = "值已复制";
     } catch {
       if (current === pathRevision) feedback.textContent = "复制失败";
     }

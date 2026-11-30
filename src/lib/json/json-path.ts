@@ -1,12 +1,12 @@
 import { findNodeAtOffset, getNodePath, type Node } from "jsonc-parser";
-import { parseJSON, parseNestedJSON } from "./json-format";
+import { formatJSON, parseJSON, parseNestedJSON } from "./json-format";
 
 // Keep syntax nodes so selecting a field never rounds large JSON numbers.
-export function createJSONPathResolver(source: string, output: string, nested: boolean) {
+export function createJSONSelectionResolver(source: string, output: string, nested: boolean) {
   const original = parseJSON(source);
   const rendered = parseJSON(output);
   const nestedNodes = new WeakMap<Node, Node | undefined>();
-  return (offset: number): string | undefined => {
+  return (offset: number) => {
     let selected = findNodeAtOffset(rendered, offset);
     if (!selected) return;
     if (selected.type === "property") selected = selected.children![1]!;
@@ -38,6 +38,19 @@ export function createJSONPathResolver(source: string, output: string, nested: b
         }
       }
     }
-    return expression;
+    const valueNode = selected;
+    return {
+      path: expression,
+      value: () => {
+        if (valueNode.type === "string") return valueNode.value as string;
+        const raw = output.slice(valueNode.offset, valueNode.offset + valueNode.length);
+        return valueNode.type === "object" || valueNode.type === "array" ? formatJSON(raw) : raw;
+      },
+    };
   };
+}
+
+export function createJSONPathResolver(source: string, output: string, nested: boolean) {
+  const resolve = createJSONSelectionResolver(source, output, nested);
+  return (offset: number) => resolve(offset)?.path;
 }
