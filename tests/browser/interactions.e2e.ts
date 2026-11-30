@@ -610,19 +610,19 @@ test("selected output fields expose original jq paths and copy them in both view
   const panel = page.locator("#json-panel");
   const source = panel.locator('[data-id="json-source"]');
   const path = panel.getByRole("textbox", { name: "从原始 JSON 取值的 jq 语句" });
-  const copy = panel.getByRole("button", { name: "复制 jq 语句", exact: true });
+  const copy = panel.getByRole("button", { name: "Copy jq path", exact: true });
   await source.fill(JSON.stringify({ data: [{ lynx_data: '{"room_id":7712753769875786532}' }] }));
   await panel.locator('[data-id="json-nested"]').check();
   const field = panel.locator(".json-fold-code .hljs-attr").filter({ hasText: '"room_id"' });
   await field.dblclick();
   await expect(path).toHaveValue(".data[0].lynx_data | fromjson | .room_id");
-  const copyValue = panel.getByRole("button", { name: "复制值", exact: true });
+  const copyValue = panel.getByRole("button", { name: "Copy value", exact: true });
   await copyValue.click();
   await expect.poll(() => page.evaluate(() => window.testBridge.copied.at(-1))).toBe("7712753769875786532");
-  await expect(panel.locator('[data-id="json-path-feedback"]')).toHaveText("值已复制");
+  await expect(panel.locator('[data-id="json-path-feedback"]')).toHaveText("value copied");
   await copy.click();
   await expect.poll(() => page.evaluate(() => window.testBridge.copied.at(-1))).toBe(".data[0].lynx_data | fromjson | .room_id");
-  await expect(panel.locator('[data-id="json-path-feedback"]')).toHaveText("已复制");
+  await expect(panel.locator('[data-id="json-path-feedback"]')).toHaveText("jq copied");
   await panel.getByRole("button", { name: "文本视图", exact: true }).click();
   await panel.locator('[data-id="json-result"]').evaluate((element: HTMLTextAreaElement) => {
     const start = element.value.indexOf('"room_id"') + 1;

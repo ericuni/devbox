@@ -63,10 +63,10 @@ export function initJSONTool(root: HTMLElement) {
     }
   }
   copy.addEventListener("click", () => {
-    if (path.value) void copyWithFeedback(path.value, "已复制");
+    if (path.value) void copyWithFeedback(path.value, "jq copied");
   });
   copyValue.addEventListener("click", () => {
-    if (getSelectedValue) void copyWithFeedback(getSelectedValue(), "值已复制");
+    if (getSelectedValue) void copyWithFeedback(getSelectedValue(), "value copied");
   });
   let revision = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
