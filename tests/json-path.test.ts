@@ -1,9 +1,14 @@
 import { afterEach, expect, mock, spyOn, test } from "bun:test";
 import * as jsonFormat from "../src/lib/json/json-format";
 import { formatJSON } from "../src/lib/json/json-format";
-import { createJSONPathResolver } from "../src/lib/json/json-path";
+import { createJSONSelectionResolver } from "../src/lib/json/json-path";
 
 afterEach(() => mock.restore());
+
+function createJSONPathResolver(source: string, output: string, nested: boolean) {
+  const resolve = createJSONSelectionResolver(source, output, nested);
+  return (offset: number) => resolve(offset)?.path;
+}
 
 test("reuses nested parses across fields and keeps caches local to each resolver", () => {
   const source = JSON.stringify({ outer: JSON.stringify({ inner: '{"a":1,"b":2}' }) });
@@ -47,4 +52,27 @@ test("does not emit an ambiguous path for duplicate keys", () => {
   const source = '{"a":1,"a":2}';
   const output = formatJSON(source);
   expect(createJSONPathResolver(source, output, false)(output.indexOf("1"))).toBeUndefined();
+});
+
+
+test("copies output values with decoded strings and exact numeric literals", () => {
+  const source = '{"str":"a\\n\\"b","empty":"","id":7712753769875786532,"bool":false,"nil":null,"obj":{"ids":[9007199254740993]}}';
+  const output = formatJSON(source);
+  const resolve = createJSONSelectionResolver(source, output, false);
+  const value = (key: string) => resolve(output.indexOf(JSON.stringify(key)))?.value();
+  expect(value("str")).toBe('a\n"b');
+  expect(value("empty")).toBe("");
+  expect(value("id")).toBe("7712753769875786532");
+  expect(value("bool")).toBe("false");
+  expect(value("nil")).toBe("null");
+  expect(value("obj")).toBe(formatJSON('{"ids":[9007199254740993]}'));
+  expect(value("ids")).toBe(formatJSON('[9007199254740993]'));
+  expect(resolve(output.length + 1)).toBeUndefined();
+});
+
+test("copies the displayed nested object rather than its encoded source string", () => {
+  const source = JSON.stringify({ data: '{"id":9007199254740993}' });
+  const output = formatJSON(source, false, true);
+  const resolve = createJSONSelectionResolver(source, output, true);
+  expect(resolve(output.indexOf('"data"'))?.value()).toBe(formatJSON('{"id":9007199254740993}'));
 });

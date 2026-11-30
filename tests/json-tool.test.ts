@@ -14,7 +14,7 @@ class Element extends EventTarget {
 
 function instance() {
   const elements = new Map<string, Element>();
-  for (const id of ["source", "result", "sort", "nested", "query", "status", "form", "reset", "path", "path-copy", "path-feedback"]) {
+  for (const id of ["source", "result", "sort", "nested", "query", "status", "form", "reset", "path", "path-copy", "value-copy", "path-feedback"]) {
     elements.set(`[data-id="json-${id}"]`, new Element());
   }
   const get = (id: string) => elements.get(`[data-id="json-${id}"]`)!;
@@ -33,7 +33,7 @@ afterEach(() => mock.restore());
 const flush = async () => { await Promise.resolve(); await Promise.resolve(); };
 
 test("creates the path resolver on first selection using the rendered snapshot and reuses it", () => {
-  const create = spyOn(jsonPath, "createJSONPathResolver");
+  const create = spyOn(jsonPath, "createJSONSelectionResolver");
   const { get, dispose } = instance();
   try {
     const source = JSON.stringify({ data: '{"a":1,"b":2}' });
@@ -72,7 +72,7 @@ test("creates the path resolver on first selection using the rendered snapshot a
 });
 
 test("discards unconsumed path snapshots during edits, queries, invalid input and disposal", async () => {
-  const create = spyOn(jsonPath, "createJSONPathResolver");
+  const create = spyOn(jsonPath, "createJSONSelectionResolver");
   const pending = mockQueries();
   const { get, dispose } = instance();
   const renderSource = () => {
@@ -112,9 +112,9 @@ test("discards unconsumed path snapshots during edits, queries, invalid input an
 });
 
 test("deduplicates selection events and resets the offset when output changes", () => {
-  const create = jsonPath.createJSONPathResolver;
+  const create = jsonPath.createJSONSelectionResolver;
   const resolvers: ReturnType<typeof mock>[] = [];
-  spyOn(jsonPath, "createJSONPathResolver").mockImplementation((...args) => {
+  spyOn(jsonPath, "createJSONSelectionResolver").mockImplementation((...args) => {
     const resolve = mock(create(...args));
     resolvers.push(resolve);
     return resolve;
