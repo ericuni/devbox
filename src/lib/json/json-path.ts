@@ -49,8 +49,3 @@ export function createJSONSelectionResolver(source: string, output: string, nest
     };
   };
 }
-
-export function createJSONPathResolver(source: string, output: string, nested: boolean) {
-  const resolve = createJSONSelectionResolver(source, output, nested);
-  return (offset: number) => resolve(offset)?.path;
-}

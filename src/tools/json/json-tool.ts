@@ -18,11 +18,11 @@ export function initJSONTool(root: HTMLElement) {
   const path = required<HTMLInputElement>("path");
   const copy = required<HTMLButtonElement>("path-copy");
   const copyValue = required<HTMLButtonElement>("value-copy");
-  let selectedValue: (() => string) | undefined;
   const feedback = required("path-feedback");
   // 延迟到首次选中字段时才解析, 避免未使用路径功能时重复解析整份 JSON.
   let resolvePathArgs: [source: string, output: string, nested: boolean] | undefined;
   let resolvePath: ReturnType<typeof createJSONSelectionResolver> | undefined;
+  let getSelectedValue: (() => string) | undefined;
   let pathRevision = 0;
   let lastOffset: number | undefined;
   function clearPath() {
@@ -34,7 +34,7 @@ export function initJSONTool(root: HTMLElement) {
     path.placeholder = "在输出中选中字段, 显示 jq 语句";
     copy.disabled = true;
     copyValue.disabled = true;
-    selectedValue = undefined;
+    getSelectedValue = undefined;
     feedback.textContent = "";
   }
   function selectOffset(offset: number) {
@@ -44,8 +44,8 @@ export function initJSONTool(root: HTMLElement) {
     ++pathRevision;
     const selection = resolvePath(offset);
     path.value = selection?.path ?? "";
-    selectedValue = selection?.value;
-    copyValue.disabled = !selectedValue;
+    getSelectedValue = selection?.value;
+    copyValue.disabled = !getSelectedValue;
     copy.disabled = !path.value;
     feedback.textContent = "";
   }
@@ -53,25 +53,20 @@ export function initJSONTool(root: HTMLElement) {
   for (const event of ["select", "click", "keyup"]) {
     result.addEventListener(event, () => selectOffset(result.selectionStart));
   }
-  copy.addEventListener("click", async () => {
-    if (!path.value) return;
+  async function copyWithFeedback(text: string, message: string) {
     const current = ++pathRevision;
     try {
-      await copyText(path.value);
-      if (current === pathRevision) feedback.textContent = "已复制";
+      await copyText(text);
+      if (current === pathRevision) feedback.textContent = message;
     } catch {
       if (current === pathRevision) feedback.textContent = "复制失败";
     }
+  }
+  copy.addEventListener("click", () => {
+    if (path.value) void copyWithFeedback(path.value, "已复制");
   });
-  copyValue.addEventListener("click", async () => {
-    if (!selectedValue) return;
-    const current = ++pathRevision;
-    try {
-      await copyText(selectedValue());
-      if (current === pathRevision) feedback.textContent = "值已复制";
-    } catch {
-      if (current === pathRevision) feedback.textContent = "复制失败";
-    }
+  copyValue.addEventListener("click", () => {
+    if (getSelectedValue) void copyWithFeedback(getSelectedValue(), "值已复制");
   });
   let revision = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;

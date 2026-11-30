@@ -1,9 +1,14 @@
 import { afterEach, expect, mock, spyOn, test } from "bun:test";
 import * as jsonFormat from "../src/lib/json/json-format";
 import { formatJSON } from "../src/lib/json/json-format";
-import { createJSONPathResolver, createJSONSelectionResolver } from "../src/lib/json/json-path";
+import { createJSONSelectionResolver } from "../src/lib/json/json-path";
 
 afterEach(() => mock.restore());
+
+function createJSONPathResolver(source: string, output: string, nested: boolean) {
+  const resolve = createJSONSelectionResolver(source, output, nested);
+  return (offset: number) => resolve(offset)?.path;
+}
 
 test("reuses nested parses across fields and keeps caches local to each resolver", () => {
   const source = JSON.stringify({ outer: JSON.stringify({ inner: '{"a":1,"b":2}' }) });
