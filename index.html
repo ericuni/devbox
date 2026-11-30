@@ -28,6 +28,9 @@
           <button class="nav-item" data-tool="diff" aria-controls="diff-panel">
             <span class="nav-icon" aria-hidden="true">±</span>JSON Diff
           </button>
+          <button class="nav-item" data-tool="url" aria-controls="url-panel">
+            <span class="nav-icon" aria-hidden="true">↗</span>URL 解析
+          </button>
           <button class="nav-item" data-tool="time" aria-controls="time-panel">
             <span class="nav-icon" aria-hidden="true">◷</span>时间
           </button>
@@ -274,6 +277,38 @@
                   <tbody id="diff-rows"></tbody>
                 </table>
               </div>
+            </form>
+          </section>
+          <section id="url-panel" class="tool-panel" aria-label="URL 解析" hidden>
+            <form data-tab-template id="url-form" class="tool-form">
+              <div class="settings-row">
+                <span class="setting-label">解析选项</span>
+                <div class="json-options">
+                  <label><input id="url-plus" type="checkbox" checked /> + 作为空格</label>
+                  <label><input id="url-nested" type="checkbox" /> 嵌套解析 JSON</label>
+                  <button id="url-clear" type="button" class="secondary">清空</button>
+                </div>
+              </div>
+              <label class="url-source-label" for="url-source">输入 URL</label>
+              <textarea id="url-source" class="url-source" spellcheck="false" placeholder="https://example.com/path?key=value 或 sslocal://webcast_room?room_id=..."></textarea>
+              <details class="help">
+                <summary>使用说明</summary>
+                <p>无协议的地址默认使用 https. 查询参数解码一次, 保留顺序与重复键. 表格自动格式化 JSON 对象和数组; 嵌套解析会将 JSON 字符串展开为对象或数组, 取消勾选可恢复. 参数 JSON 默认保留字符串值, 重复键输出为数组. 默认端口由 URL 标准规范化.</p>
+              </details>
+              <div class="editors url-editors">
+                <div class="url-breakdown">
+                  <h3>URL 组成</h3>
+                  <table aria-label="URL 组成"><tbody id="url-parts"></tbody></table>
+                  <h3>查询参数</h3>
+                  <input id="url-filter" type="search" aria-label="筛选查询参数" placeholder="筛选参数名或值..." />
+                  <table aria-label="查询参数"><tbody id="url-parameters"></tbody></table>
+                </div>
+                <div class="editor">
+                  <label for="url-result">参数 JSON</label>
+                  <textarea id="url-result" readonly spellcheck="false" placeholder="解码后的查询参数显示在这里"></textarea>
+                </div>
+              </div>
+              <p id="url-status" class="status" role="status" aria-live="polite"></p>
             </form>
           </section>
           <section id="time-panel" class="tool-panel" aria-label="时间" hidden>

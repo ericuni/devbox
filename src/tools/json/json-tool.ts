@@ -24,8 +24,10 @@ export function initJSONTool(root: HTMLElement) {
   let resolvePath: ReturnType<typeof createJSONSelectionResolver> | undefined;
   let getSelectedValue: (() => string) | undefined;
   let pathRevision = 0;
+  let feedbackTimer: ReturnType<typeof setTimeout> | undefined;
   let lastOffset: number | undefined;
   function clearPath() {
+    clearTimeout(feedbackTimer);
     ++pathRevision;
     resolvePathArgs = undefined;
     resolvePath = undefined;
@@ -41,6 +43,7 @@ export function initJSONTool(root: HTMLElement) {
     if (!resolvePathArgs || offset === lastOffset) return;
     resolvePath ??= createJSONSelectionResolver(...resolvePathArgs);
     lastOffset = offset;
+    clearTimeout(feedbackTimer);
     ++pathRevision;
     const selection = resolvePath(offset);
     path.value = selection?.path ?? "";
@@ -54,12 +57,18 @@ export function initJSONTool(root: HTMLElement) {
     result.addEventListener(event, () => selectOffset(result.selectionStart));
   }
   async function copyWithFeedback(text: string, message: string) {
+    clearTimeout(feedbackTimer);
     const current = ++pathRevision;
     try {
       await copyText(text);
       if (current === pathRevision) feedback.textContent = message;
     } catch {
       if (current === pathRevision) feedback.textContent = "复制失败";
+    }
+    if (current === pathRevision) {
+      feedbackTimer = setTimeout(() => {
+        if (current === pathRevision) feedback.textContent = "";
+      }, 2000);
     }
   }
   copy.addEventListener("click", () => {
