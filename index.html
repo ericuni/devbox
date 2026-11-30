@@ -123,20 +123,23 @@
                     aria-label="从原始 JSON 取值的 jq 语句"
                     placeholder="在输出中选中字段, 显示 jq 语句"
                   />
+                  <span class="json-copy-label">Copy</span>
                   <button
                     id="json-path-copy"
                     type="button"
                     class="secondary editor-action"
                     disabled
                     aria-label="复制 jq 语句"
-                  >Copy</button>
+                    title="复制 jq path"
+                  >jq</button>
                   <button
                     id="json-value-copy"
                     type="button"
                     class="secondary editor-action"
                     disabled
+                    aria-label="复制值"
                     title="复制选中字段的输出值, 字符串去除引号并还原转义"
-                  >复制值</button>
+                  >value</button>
                   <span id="json-path-feedback" class="copy-feedback" role="status"></span>
                 </div>
               </div>
