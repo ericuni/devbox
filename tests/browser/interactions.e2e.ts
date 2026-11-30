@@ -620,9 +620,18 @@ test("selected output fields expose original jq paths and copy them in both view
   await copyValue.click();
   await expect.poll(() => page.evaluate(() => window.testBridge.copied.at(-1))).toBe("7712753769875786532");
   await expect(panel.locator('[data-id="json-path-feedback"]')).toHaveText("value copied");
+  await page.clock.fastForward(2000);
+  await expect(panel.locator('[data-id="json-path-feedback"]')).toHaveText("");
+  await copyValue.click();
+  await expect(panel.locator('[data-id="json-path-feedback"]')).toHaveText("value copied");
+  await page.clock.fastForward(1000);
   await copy.click();
   await expect.poll(() => page.evaluate(() => window.testBridge.copied.at(-1))).toBe(".data[0].lynx_data | fromjson | .room_id");
   await expect(panel.locator('[data-id="json-path-feedback"]')).toHaveText("jq copied");
+  await page.clock.fastForward(1000);
+  await expect(panel.locator('[data-id="json-path-feedback"]')).toHaveText("jq copied");
+  await page.clock.fastForward(1000);
+  await expect(panel.locator('[data-id="json-path-feedback"]')).toHaveText("");
   await panel.getByRole("button", { name: "文本视图", exact: true }).click();
   await panel.locator('[data-id="json-result"]').evaluate((element: HTMLTextAreaElement) => {
     const start = element.value.indexOf('"room_id"') + 1;
