@@ -31,6 +31,9 @@
           <button class="nav-item" data-tool="url" aria-controls="url-panel">
             <span class="nav-icon" aria-hidden="true">↗</span>URL 解析
           </button>
+          <button class="nav-item" data-tool="mermaid" aria-controls="mermaid-panel">
+            <span class="nav-icon" aria-hidden="true">⑂</span>Mermaid
+          </button>
           <button class="nav-item" data-tool="time" aria-controls="time-panel">
             <span class="nav-icon" aria-hidden="true">◷</span>时间
           </button>
@@ -309,6 +312,36 @@
                 </div>
               </div>
               <p id="url-status" class="status" role="status" aria-live="polite"></p>
+            </form>
+          </section>
+          <section id="mermaid-panel" class="tool-panel" aria-label="Mermaid" hidden>
+            <form data-tab-template id="mermaid-form" class="tool-form">
+              <div class="settings-row">
+                <select id="mermaid-example" aria-label="打开示例">
+                  <option value="">打开示例</option>
+                </select>
+                <button type="button" id="mermaid-clear" class="secondary">清空</button>
+              </div>
+              <div class="editors">
+                <div class="editor">
+                  <label for="mermaid-source">Mermaid 源码</label>
+                  <textarea id="mermaid-source" data-language="plain" spellcheck="false"
+                    placeholder="粘贴 Mermaid 源码或含 Mermaid 代码块的 Markdown"></textarea>
+                </div>
+                <div class="mermaid-preview">
+                  <div class="editor-heading">
+                    <span>预览</span>
+                    <button type="button" class="secondary editor-action" id="mermaid-out" aria-label="缩小">−</button>
+                    <span id="mermaid-scale">100%</span>
+                    <button type="button" class="secondary editor-action" id="mermaid-in" aria-label="放大">+</button>
+                    <button type="button" class="secondary editor-action" id="mermaid-fit">适应</button>
+                    <button type="button" class="secondary editor-action" id="mermaid-expand">全屏</button>
+                  </div>
+                  <div id="mermaid-canvas" class="mermaid-canvas"></div>
+                  <p id="mermaid-status" class="status" role="status"></p>
+                </div>
+              </div>
+              <dialog id="mermaid-fullscreen" class="mermaid-fullscreen" aria-label="Mermaid 全屏预览"></dialog>
             </form>
           </section>
           <section id="time-panel" class="tool-panel" aria-label="时间" hidden>

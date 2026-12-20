@@ -6,7 +6,7 @@ import { initToolTabs } from "./app/tool-tabs";
 import { initJSONTool } from "./tools/json/json-tool";
 import { initYAMLTool } from "./tools/yaml/yaml-tool";
 import { initDiffTool } from "./tools/diff/diff-tool";
-
+import { initMermaidTool } from "./tools/mermaid/mermaid-tool";
 import { initURLTool } from "./tools/url/url-tool";
 
 initNavigation();
@@ -15,6 +15,7 @@ initToolTabs([
   { id: "yaml", init: initYAMLTool },
   { id: "diff", init: initDiffTool },
   { id: "url", init: initURLTool },
+  { id: "mermaid", init: initMermaidTool },
 ]);
 initTimeTool();
 initHeaderClock();

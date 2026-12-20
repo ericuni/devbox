@@ -59,7 +59,7 @@ export function initEditorTools(root: HTMLElement) {
     }
 
     function updateSyntax() {
-      const language = textarea.dataset.language === "yaml" ? "yaml" : "json";
+      const language = textarea.dataset.language ?? "json";
       const text = textarea.value;
       if (lastText === text && lastLanguage === language) return;
       lastText = text;
@@ -77,7 +77,8 @@ export function initEditorTools(root: HTMLElement) {
         syntax.replaceChildren(visibleCode);
         syntax.scrollTop = syntax.scrollLeft = 0;
       } else {
-        syntax.innerHTML = highlightCode(text, language) + "\n";
+        if (language === "plain") syntax.textContent = text + "\n";
+        else syntax.innerHTML = highlightCode(text, language === "yaml" ? "yaml" : "json") + "\n";
       }
       syncScroll();
     }
