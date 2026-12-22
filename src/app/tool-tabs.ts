@@ -4,7 +4,7 @@ import { cloneToolForm } from "./tool-template";
 
 interface ToolTabDefinition {
   id: string;
-  init: (root: HTMLElement) => () => void;
+  init: (root: HTMLElement, createTab: () => HTMLElement) => () => void;
 }
 
 export function initToolTabs(tools: readonly ToolTabDefinition[]) {
@@ -70,7 +70,7 @@ export function initToolTabs(tools: readonly ToolTabDefinition[]) {
       close.setAttribute("aria-label", `关闭 Tab ${number}`);
       item.append(button, close);
       list.append(item);
-      const disposeTool = init(view);
+      const disposeTool = init(view, create);
       const disposeEditors = initEditorTools(view);
       const disposeRename = initTabRename(button, close);
       const tab: Tab = { item, button, view, dispose: () => { disposeRename(); disposeTool(); disposeEditors(); } };
@@ -97,6 +97,7 @@ export function initToolTabs(tools: readonly ToolTabDefinition[]) {
         else if (active === tab) select(tabs[Math.min(index, tabs.length - 1)]!, true);
       });
       select(tab, number > 1);
+      return view;
     };
     add.addEventListener("click", create);
     create();
