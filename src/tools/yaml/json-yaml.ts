@@ -46,9 +46,19 @@ export function yamlToJSON(source: string): string {
         return render(resolved, depth + 1);
       }
       if (isMap(node)) {
+        const keys = new Set<string>();
         return "{" + node.items.map(({ key, value }) => {
-          if (!isScalar(key) || typeof key.value !== "string") throw new Error("JSON 对象的键必须是字符串");
-          return JSON.stringify(key.value) + ":" + render(value, depth + 1);
+          if (!isScalar(key)) throw new Error("YAML 键必须是字符串或数字");
+          let name: string;
+          if (typeof key.value === "string") name = key.value;
+          else if (typeof key.value === "bigint" || typeof key.value === "number") {
+            // Keep the original digits, including leading zeros and high precision decimals.
+            name = key.source ?? String(key.value);
+            if (/^[+-]?\.(inf|nan)$/i.test(name)) throw new Error("NaN 和 Infinity 无法转换为 JSON");
+          } else throw new Error("YAML 键必须是字符串或数字");
+          if (keys.has(name)) throw new Error(`转换为 JSON 后存在重复键 ${JSON.stringify(name)}`);
+          keys.add(name);
+          return JSON.stringify(name) + ":" + render(value, depth + 1);
         }).join(",") + "}";
       }
       if (isSeq(node)) return "[" + node.items.map(value => render(value, depth + 1)).join(",") + "]";
