@@ -65,6 +65,7 @@ export function initToolTabs(tools: readonly ToolTabDefinition[], workspace: Wor
       button.setAttribute("role", "tab");
       button.setAttribute("aria-controls", view.id);
       button.textContent = saved?.name ?? `Tab ${number}`;
+      if (saved) button.title = saved.name;
       const close = document.createElement("button");
       close.type = "button";
       close.className = "tool-tab-close";

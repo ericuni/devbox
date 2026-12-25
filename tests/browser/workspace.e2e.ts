@@ -9,8 +9,9 @@ test("restores open tabs and raw inputs, starting on the first tool and tab", as
   const json = page.locator("#json-panel");
   const tabs = json.getByRole("tab");
   const add = json.locator(".tool-tab-add");
+  const tabName = "用户登录接口返回的原始数据及调试信息草稿";
   await tabs.dblclick();
-  await json.locator(".tool-tab-name").fill("草稿");
+  await json.locator(".tool-tab-name").fill(tabName);
   await json.locator(".tool-tab-name").press("Enter");
   await page.locator("#json-source-1").fill('{"unfinished":\n');
   await page.locator("#json-query-1").fill(".items");
@@ -33,9 +34,10 @@ test("restores open tabs and raw inputs, starting on the first tool and tab", as
   expect(await page.evaluate(() => sessionStorage.getItem("workspace"))).not.toContain("discard");
   const snapshot = await page.evaluate(() => JSON.parse(sessionStorage.getItem("workspace")!));
   expect(Object.keys(snapshot).sort()).toEqual(["diff", "json", "mermaid", "url", "yaml"]);
-  expect(snapshot.json.map((tab: { name: string }) => tab.name)).toEqual(["草稿", "Tab 2"]);
+  expect(snapshot.json.map((tab: { name: string }) => tab.name)).toEqual([tabName, "Tab 2"]);
   await page.reload();
   await expect(json).toBeVisible();
+  await expect(tabs.first()).toHaveAttribute("title", tabName);
   await expect(tabs.first()).toHaveAttribute("aria-selected", "true");
   // Exit again without visiting YAML or the second JSON tab.
   await simulateExit(page);
@@ -44,7 +46,7 @@ test("restores open tabs and raw inputs, starting on the first tool and tab", as
   await expect(page.locator("#yaml-direction-1")).toHaveValue("json-yaml");
   await expect(page.locator("#yaml-result-1")).toHaveValue(/"key": 123/);
   await page.locator('[data-tool="json"]').click();
-  await expect(tabs).toHaveText(["草稿", "Tab 2"]);
+  await expect(tabs).toHaveText([tabName, "Tab 2"]);
   await expect(tabs.first()).toHaveAttribute("aria-selected", "true");
   await expect(page.locator("#json-source-1")).toHaveValue('{"unfinished":\n');
   await expect(page.locator("#json-query-1")).toHaveValue(".items");
