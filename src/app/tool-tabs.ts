@@ -1,13 +1,15 @@
 import { initEditorTools } from "../editor/editor-tools";
 import { initTabRename } from "./tab-rename";
 import { cloneToolForm } from "./tool-template";
+import { initFields, type Workspace, type SavedTab } from "./workspace";
 
 interface ToolTabDefinition {
   id: string;
   init: (root: HTMLElement, createTab: () => HTMLElement) => () => void;
 }
 
-export function initToolTabs(tools: readonly ToolTabDefinition[]) {
+export function initToolTabs(tools: readonly ToolTabDefinition[], workspace: Workspace) {
+  const readers: Record<string, () => SavedTab[]> = {};
   for (const { id: tool, init } of tools) {
     const panel = document.getElementById(`${tool}-panel`)!;
     const template = panel.querySelector<HTMLFormElement>(":scope > form[data-tab-template]");
@@ -28,10 +30,11 @@ export function initToolTabs(tools: readonly ToolTabDefinition[]) {
     template.removeAttribute("data-tab-template");
     let sequence = 0;
     let active: Tab | undefined;
-    type Tab = { item: HTMLElement; button: HTMLButtonElement; view: HTMLElement; dispose: () => void };
+    type Tab = { item: HTMLElement; button: HTMLButtonElement; view: HTMLElement; mount: () => void; read: () => SavedTab; dispose: () => void };
     const tabs: Tab[] = [];
     function select(tab: Tab, focus = false) {
       active = tab;
+      if (!panel.hidden) tab.mount();
       for (const item of tabs) {
         const selected = item === tab;
         item.view.hidden = !selected;
@@ -42,7 +45,8 @@ export function initToolTabs(tools: readonly ToolTabDefinition[]) {
       if (focus) tab.button.focus();
       tab.button.scrollIntoView({ block: "nearest", inline: "nearest" });
     }
-    const create = () => {
+    const create = (saved?: SavedTab): HTMLElement => {
+      while (!saved && tabs.some(tab => tab.button.textContent === `Tab ${sequence + 1}`)) sequence++;
       const number = ++sequence;
       const id = `${tool}-tab-${number}`;
       const view = document.createElement("div");
@@ -50,8 +54,6 @@ export function initToolTabs(tools: readonly ToolTabDefinition[]) {
       view.id = `${id}-panel`;
       view.setAttribute("role", "tabpanel");
       view.setAttribute("aria-labelledby", id);
-      const form = cloneToolForm(template, number);
-      view.append(form);
       const previousView = tabs.at(-1)?.view ?? toolbar;
       previousView.after(view);
       const item = document.createElement("div");
@@ -62,18 +64,33 @@ export function initToolTabs(tools: readonly ToolTabDefinition[]) {
       button.id = id;
       button.setAttribute("role", "tab");
       button.setAttribute("aria-controls", view.id);
-      button.textContent = `Tab ${number}`;
+      button.textContent = saved?.name ?? `Tab ${number}`;
+      if (saved) button.title = saved.name;
       const close = document.createElement("button");
       close.type = "button";
       close.className = "tool-tab-close";
       close.textContent = "×";
-      close.setAttribute("aria-label", `关闭 Tab ${number}`);
+      close.setAttribute("aria-label", `关闭 ${button.textContent}`);
       item.append(button, close);
       list.append(item);
-      const disposeTool = init(view, create);
-      const disposeEditors = initEditorTools(view);
       const disposeRename = initTabRename(button, close);
-      const tab: Tab = { item, button, view, dispose: () => { disposeRename(); disposeTool(); disposeEditors(); } };
+      let disposeView: (() => void) | undefined;
+      let readFields = () => saved?.fields ?? {};
+      function mount() {
+        if (disposeView) return;
+        const form = cloneToolForm(template!, number);
+        view.append(form);
+        readFields = initFields(form, saved?.fields);
+        const disposeTool = init(view, () => create());
+        const disposeEditors = initEditorTools(view);
+        disposeView = () => { disposeTool(); disposeEditors(); };
+        saved = undefined;
+      }
+      const tab: Tab = {
+        item, button, view, mount,
+        read: () => ({ name: button.textContent!, fields: readFields() }),
+        dispose: () => { disposeRename(); disposeView?.(); },
+      };
       tabs.push(tab);
       button.addEventListener("click", () => select(tab));
       button.addEventListener("keydown", event => {
@@ -96,10 +113,24 @@ export function initToolTabs(tools: readonly ToolTabDefinition[]) {
         if (!tabs.length) create();
         else if (active === tab) select(tabs[Math.min(index, tabs.length - 1)]!, true);
       });
-      select(tab, number > 1);
+      if (!saved) select(tab, number > 1);
       return view;
     };
-    add.addEventListener("click", create);
-    create();
+    add.addEventListener("click", () => create());
+    const previous = workspace[tool];
+    if (previous?.length) {
+      for (const tab of previous) create(tab);
+      select(tabs[0]!);
+      delete workspace[tool];
+    } else {
+      create();
+    }
+    document.querySelector(`[data-tool="${tool}"]`)!.addEventListener("click", () => active?.mount());
+    readers[tool] = () => tabs.map(tab => tab.read());
   }
+  return () => {
+    const snapshot: Workspace = {};
+    for (const [tool, read] of Object.entries(readers)) snapshot[tool] = read();
+    return JSON.stringify(snapshot);
+  };
 }

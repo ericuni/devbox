@@ -39,7 +39,7 @@ func main() {
 	mygo.Bind(JSONTool{})
 
 	mygo.App.WhenReady(func() {
-		mygo.NewWindow(mygo.WindowOptions{
+		window := mygo.NewWindow(mygo.WindowOptions{
 			Title:           "devbox",
 			Width:           960,
 			Height:          640,
@@ -52,6 +52,7 @@ func main() {
 			// embedded by `mygo build` otherwise (see mygo.json).
 			URL: "/",
 		})
+		flushBeforeClose(window)
 	})
 	if err := mygo.App.Run(); err != nil {
 		log.Fatalf("[%s] app failed, err=%+v", where, err)

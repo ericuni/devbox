@@ -8,15 +8,17 @@ import { initYAMLTool } from "./tools/yaml/yaml-tool";
 import { initDiffTool } from "./tools/diff/diff-tool";
 import { initMermaidTool } from "./tools/mermaid/mermaid-tool";
 import { initURLTool } from "./tools/url/url-tool";
+import { loadWorkspace } from "./app/workspace";
 
+const workspace = await loadWorkspace();
 initNavigation();
-initToolTabs([
+window.snapshotWorkspace = initToolTabs([
   { id: "json", init: initJSONTool },
   { id: "yaml", init: initYAMLTool },
   { id: "diff", init: initDiffTool },
   { id: "url", init: initURLTool },
   { id: "mermaid", init: initMermaidTool },
-]);
+], workspace);
 initTimeTool();
 initHeaderClock();
 

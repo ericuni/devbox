@@ -66,5 +66,6 @@ export function initDiffTool(root: HTMLElement) {
     setEditorValue(right, previousLeft);
     render();
   });
+  if (left.value || right.value) render();
   return () => { clearTimeout(timer); search.dispose(); };
 }

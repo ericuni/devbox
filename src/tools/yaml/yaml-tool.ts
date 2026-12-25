@@ -14,17 +14,11 @@ export function initYAMLTool(root: HTMLElement) {
   const swap = required("swap");
   let timer: ReturnType<typeof setTimeout> | undefined;
 
-  function updateLanguages() {
+  function render() {
+    clearTimeout(timer);
     const toYAML = direction.value === "json-yaml";
     source.dataset.language = toYAML ? "json" : "yaml";
     result.dataset.language = toYAML ? "yaml" : "json";
-  }
-  updateLanguages();
-
-  function render() {
-    clearTimeout(timer);
-    updateLanguages();
-    const toYAML = direction.value === "json-yaml";
     sourceLabel.textContent = toYAML ? "输入 JSON" : "输入 YAML";
     resultLabel.textContent = toYAML ? "输出 YAML" : "输出 JSON";
     source.placeholder = toYAML ? "粘贴 JSON..." : "粘贴 YAML...";
@@ -55,5 +49,6 @@ export function initYAMLTool(root: HTMLElement) {
     direction.value = direction.value === "json-yaml" ? "yaml-json" : "json-yaml";
     render();
   });
-  return () => { clearTimeout(timer);  };
+  render();
+  return () => { clearTimeout(timer); };
 }
