@@ -67,10 +67,10 @@
                 <span class="setting-label">格式选项</span>
                 <div class="json-options">
                   <label
-                    ><input id="json-sort" type="checkbox" />
+                    ><input id="json-sort" data-persist type="checkbox" />
                     按对象键排序</label
                   ><label
-                    ><input id="json-nested" type="checkbox" /> 嵌套解析</label
+                    ><input id="json-nested" data-persist type="checkbox" /> 嵌套解析</label
                   ><button id="json-reset" type="button" class="secondary">
                     重置选项
                   </button>
@@ -79,7 +79,7 @@
               <div class="query-row">
                 <label for="json-query">jq 查询</label
                 ><input
-                  id="json-query"
+                  id="json-query" data-persist
                   placeholder=".users[] | select(.active) | .name"
                   spellcheck="false"
                   autocomplete="off"
@@ -98,7 +98,7 @@
                 <div class="editor">
                   <label for="json-source">输入 JSON</label
                   ><textarea
-                    id="json-source"
+                    id="json-source" data-persist
                     spellcheck="false"
                     placeholder="粘贴 JSON..."
                   ></textarea>
@@ -161,7 +161,7 @@
               <div class="settings-row">
                 <label for="yaml-direction" class="setting-label"
                   >转换方向</label
-                ><select id="yaml-direction">
+                ><select id="yaml-direction" data-persist>
                   <option value="yaml-json">YAML → JSON</option>
                   <option value="json-yaml">JSON → YAML</option></select
                 ><button id="yaml-swap" type="button" class="secondary">
@@ -181,7 +181,7 @@
                   <label id="yaml-source-label" for="yaml-source"
                     >输入 YAML</label
                   ><textarea
-                    id="yaml-source"
+                    id="yaml-source" data-persist
                     spellcheck="false"
                     placeholder="粘贴 YAML..."
                   ></textarea>
@@ -218,7 +218,7 @@
                 <span class="setting-label">比较选项</span>
                 <div class="json-options">
                   <label
-                    ><input id="diff-nested" type="checkbox" /> 嵌套解析</label
+                    ><input id="diff-nested" data-persist type="checkbox" /> 嵌套解析</label
                   ><button id="diff-swap" type="button" class="secondary">
                     交换左右</button
                   ><button type="submit">比较</button>
@@ -238,7 +238,7 @@
                 <div class="editor">
                   <label for="diff-left">左侧 JSON (原始)</label
                   ><textarea
-                    id="diff-left"
+                    id="diff-left" data-persist
                     spellcheck="false"
                     placeholder="粘贴原始 JSON..."
                   ></textarea>
@@ -246,7 +246,7 @@
                 <div class="editor">
                   <label for="diff-right">右侧 JSON (修改后)</label
                   ><textarea
-                    id="diff-right"
+                    id="diff-right" data-persist
                     spellcheck="false"
                     placeholder="粘贴修改后的 JSON..."
                   ></textarea>
@@ -287,13 +287,13 @@
               <div class="settings-row">
                 <span class="setting-label">解析选项</span>
                 <div class="json-options">
-                  <label><input id="url-plus" type="checkbox" checked /> + 作为空格</label>
-                  <label><input id="url-nested" type="checkbox" /> 嵌套解析 JSON</label>
+                  <label><input id="url-plus" data-persist type="checkbox" checked /> + 作为空格</label>
+                  <label><input id="url-nested" data-persist type="checkbox" /> 嵌套解析 JSON</label>
                   <button id="url-clear" type="button" class="secondary">清空</button>
                 </div>
               </div>
               <label class="url-source-label" for="url-source">输入 URL</label>
-              <textarea id="url-source" class="url-source" spellcheck="false" placeholder="https://example.com/path?key=value 或 sslocal://webcast_room?room_id=..."></textarea>
+              <textarea id="url-source" data-persist class="url-source" spellcheck="false" placeholder="https://example.com/path?key=value 或 sslocal://webcast_room?room_id=..."></textarea>
               <details class="help">
                 <summary>使用说明</summary>
                 <p>无协议的地址默认使用 https. 查询参数解码一次, 保留顺序与重复键. 表格自动格式化 JSON 对象和数组; 嵌套解析会将 JSON 字符串展开为对象或数组, 取消勾选可恢复. 参数 JSON 默认保留字符串值, 重复键输出为数组. 默认端口由 URL 标准规范化.</p>
@@ -325,7 +325,7 @@
               <div class="editors">
                 <div class="editor">
                   <label for="mermaid-source">Mermaid 源码</label>
-                  <textarea id="mermaid-source" data-language="plain" spellcheck="false"
+                  <textarea id="mermaid-source" data-persist data-language="plain" spellcheck="false"
                     placeholder="粘贴 Mermaid 源码或含 Mermaid 代码块的 Markdown"></textarea>
                 </div>
                 <div class="mermaid-preview">

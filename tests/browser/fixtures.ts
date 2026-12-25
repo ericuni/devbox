@@ -2,6 +2,7 @@ import { test as base, expect } from "@playwright/test";
 
 declare global {
   interface Window {
+    snapshotWorkspace?: () => string;
     testBridge: {
       queries: { source: string; query: string; resolve: (value: string) => void; reject: (error: Error) => void }[];
       copied: string[];
@@ -33,6 +34,7 @@ export const test = base.extend({
       contentType: "application/javascript",
       body: `
         export const DefaultService = {
+          loadWorkspace: async () => sessionStorage.getItem("workspace") ?? "",
           info: async () => ({ os: "test", arch: "test", goVersion: "test" })
         };
         export const JSONTool = {
