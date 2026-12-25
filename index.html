@@ -71,6 +71,8 @@
                     按对象键排序</label
                   ><label
                     ><input id="json-nested" data-persist type="checkbox" /> 嵌套解析</label
+                  ><label
+                    ><input id="json-proto" data-persist type="checkbox" /> Proto → JSON</label
                   ><button id="json-reset" type="button" class="secondary">
                     重置选项
                   </button>
@@ -89,6 +91,7 @@
                 <summary>使用说明</summary>
                 <p>
                   留空查询仅格式化. 取消勾选从原文恢复.
+                  勾选 Proto → JSON 可转换 Protobuf 文本, 同名字段合并为数组, 数字字段名原样保留.
                   嵌套解析递归展开字符串中的 JSON 对象或数组, 然后执行查询. jq
                   结果对象的键由引擎排序, 清空查询可恢复原文键顺序.
                   多条结果逐条输出.
@@ -96,7 +99,7 @@
               </details>
               <div class="editors">
                 <div class="editor">
-                  <label for="json-source">输入 JSON</label
+                  <label id="json-source-label" for="json-source">输入 JSON</label
                   ><textarea
                     id="json-source" data-persist
                     spellcheck="false"

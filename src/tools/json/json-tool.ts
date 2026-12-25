@@ -3,11 +3,14 @@ import { setEditorValue } from "../../editor/editor-value";
 import { JSONTool } from "../../mygo";
 import { formatJSON } from "../../lib/json/json-format";
 import { createJSONSelectionResolver } from "../../lib/json/json-path";
+import { protoToJSON } from "../../lib/json/proto-text";
 import { copyText } from "../../platform/clipboard";
 
 export function initJSONTool(root: HTMLElement) {
   const required = toolElements(root, "json");
   const source = required<HTMLTextAreaElement>("source");
+  const sourceLabel = required("source-label");
+  const proto = required<HTMLInputElement>("proto");
   const result = required<HTMLTextAreaElement>("result");
   const sortKeys = required<HTMLInputElement>("sort");
   const nested = required<HTMLInputElement>("nested");
@@ -86,17 +89,21 @@ export function initJSONTool(root: HTMLElement) {
     clearPath();
     setEditorValue(result, "");
     status.classList.remove("error");
+    const type = proto.checked ? "Proto" : "JSON";
+    sourceLabel.textContent = "输入 " + type;
+    source.placeholder = "粘贴 " + type + "...";
     if (!source.value.trim()) {
-      status.textContent = "请输入 JSON, 点击格式化 / 查询.";
+      status.textContent = "请输入 " + type + ", 点击格式化 / 查询.";
       return;
     }
     status.textContent = "处理中…";
     try {
-      const formatted = formatJSON(source.value, sortKeys.checked, nested.checked);
+      const json = proto.checked ? protoToJSON(source.value) : source.value;
+      const formatted = formatJSON(json, sortKeys.checked, nested.checked);
       const output = query.value === "" ? formatted : await JSONTool.query(formatted, query.value);
       if (current !== revision) return;
       setEditorValue(result, output);
-      if (query.value === "") resolvePathArgs = [source.value, output, nested.checked];
+      if (query.value === "") resolvePathArgs = [json, output, nested.checked];
       else path.placeholder = "自定义查询结果无法直接反推原始字段路径";
       status.textContent = output === "" ? "查询完成, 无结果." : "处理完成. 原始输入已保留.";
     } catch (error) {
@@ -121,15 +128,16 @@ export function initJSONTool(root: HTMLElement) {
       timer = setTimeout(() => void render(), 350);
     });
   }
-  for (const checkbox of [sortKeys, nested]) {
+  for (const checkbox of [sortKeys, nested, proto]) {
     checkbox.addEventListener("change", () => void render());
   }
   reset.addEventListener("click", () => {
+    proto.checked = false;
     sortKeys.checked = false;
     nested.checked = false;
     query.value = "";
     void render();
   });
-  if (source.value) void render();
+  if (source.value || proto.checked) void render();
   return () => { clearTimeout(timer); ++revision; clearPath(); };
 }
