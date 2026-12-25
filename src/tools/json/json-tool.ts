@@ -130,5 +130,6 @@ export function initJSONTool(root: HTMLElement) {
     query.value = "";
     void render();
   });
+  if (source.value) void render();
   return () => { clearTimeout(timer); ++revision; clearPath(); };
 }

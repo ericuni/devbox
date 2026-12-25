@@ -2,8 +2,7 @@ import { DefaultService } from "../mygo";
 
 type Fields = Record<string, string | boolean>;
 export type SavedTab = { name: string; fields: Fields };
-type ToolState = { active: number; tabs: SavedTab[] };
-type Workspace = { tool: string; tools: Record<string, ToolState> };
+export type Workspace = Record<string, SavedTab[]>;
 
 declare global {
   interface Window {
@@ -12,22 +11,20 @@ declare global {
 }
 
 export async function loadWorkspace(): Promise<Workspace> {
-  const empty = { tool: "json", tools: {} };
   try {
     const data = await DefaultService.loadWorkspace();
-    if (!data) return empty;
+    if (!data) return {};
     const state = JSON.parse(data);
-    if (typeof state?.tool !== "string" || !state.tools) return empty;
-    for (const tool of Object.values<ToolState>(state.tools)) {
-      if (!Array.isArray(tool?.tabs) || !Number.isInteger(tool.active) || !tool.tabs[tool.active]) return empty;
-      for (const tab of tool.tabs) {
-        if (typeof tab?.name !== "string" || !tab.fields || typeof tab.fields !== "object") return empty;
+    for (const tabs of Object.values<SavedTab[]>(state)) {
+      if (!Array.isArray(tabs)) return {};
+      for (const tab of tabs) {
+        if (typeof tab?.name !== "string" || !tab.fields || typeof tab.fields !== "object") return {};
       }
     }
     return state;
   } catch (error) {
     console.warn("Cannot restore workspace", error);
-    return empty;
+    return {};
   }
 }
 
@@ -53,16 +50,4 @@ export function initFields(form: HTMLFormElement, saved: Fields | undefined) {
     }
     return values;
   };
-}
-
-export type WorkspaceController = ReturnType<typeof createWorkspace>;
-
-export function createWorkspace(state: Workspace) {
-  const readers = new Map<string, () => ToolState>();
-  return { state, readers };
-}
-
-export function snapshotWorkspace({ state, readers }: WorkspaceController) {
-  const tools = Object.fromEntries([...readers].map(([id, read]) => [id, read()]));
-  return JSON.stringify({ tool: state.tool, tools });
 }

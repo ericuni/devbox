@@ -5,7 +5,7 @@ async function simulateExit(page: Page) {
   await page.evaluate(() => sessionStorage.setItem("workspace", window.snapshotWorkspace!()));
 }
 
-test("restores the selected tool, ordered tabs and raw inputs, excluding closed tabs", async ({ page }) => {
+test("restores open tabs and raw inputs, starting on the first tool and tab", async ({ page }) => {
   const json = page.locator("#json-panel");
   const tabs = json.getByRole("tab");
   const add = json.locator(".tool-tab-add");
@@ -23,7 +23,7 @@ test("restores the selected tool, ordered tabs and raw inputs, excluding closed 
   await page.locator("#json-source-3").fill("discard again");
   await json.getByRole("button", { name: "关闭 Tab 3" }).click();
   expect(await page.evaluate(() => sessionStorage.getItem("workspace"))).toBeNull();
-  await tabs.first().click();
+  await expect(tabs.last()).toHaveAttribute("aria-selected", "true");
   await page.locator('[data-tool="yaml"]').click();
   await page.locator("#yaml-direction-1").selectOption("json-yaml");
   await page.locator("#yaml-source-1").fill('{"key":123}');
@@ -31,12 +31,18 @@ test("restores the selected tool, ordered tabs and raw inputs, excluding closed 
   expect(await page.evaluate(() => sessionStorage.getItem("workspace"))).toBeNull();
   await simulateExit(page);
   expect(await page.evaluate(() => sessionStorage.getItem("workspace"))).not.toContain("discard");
+  const snapshot = await page.evaluate(() => JSON.parse(sessionStorage.getItem("workspace")!));
+  expect(Object.keys(snapshot).sort()).toEqual(["diff", "json", "mermaid", "url", "yaml"]);
+  expect(snapshot.json.map((tab: { name: string }) => tab.name)).toEqual(["草稿", "Tab 2"]);
   await page.reload();
-  await expect(page.locator("#yaml-direction-1")).toHaveValue("json-yaml");
-  await expect(page.locator("#yaml-result-1")).toHaveValue(/"key": 123/);
-  // Another exit without visiting JSON must preserve its unmounted tabs.
+  await expect(json).toBeVisible();
+  await expect(tabs.first()).toHaveAttribute("aria-selected", "true");
+  // Exit again without visiting YAML or the second JSON tab.
   await simulateExit(page);
   await page.reload();
+  await page.locator('[data-tool="yaml"]').click();
+  await expect(page.locator("#yaml-direction-1")).toHaveValue("json-yaml");
+  await expect(page.locator("#yaml-result-1")).toHaveValue(/"key": 123/);
   await page.locator('[data-tool="json"]').click();
   await expect(tabs).toHaveText(["草稿", "Tab 2"]);
   await expect(tabs.first()).toHaveAttribute("aria-selected", "true");
@@ -64,6 +70,8 @@ test("flush before close captures programmatic changes and skips derived fields"
   await simulateExit(page);
   expect(await page.evaluate(() => sessionStorage.getItem("workspace"))).not.toMatch(/temporary|url-result/);
   await page.reload();
+  await open("diff");
+  await expect(page.locator("#diff-results-1")).toBeVisible();
   await expect(page.locator("#diff-left-1")).toHaveValue("2");
   await expect(page.locator("#diff-right-1")).toHaveValue("1");
   await expect(page.locator("#diff-nested-1")).toBeChecked();
@@ -79,6 +87,7 @@ test("corrupt cache falls back to a blank workspace and resets persist", async (
   await page.reload();
   await expect(page.locator("#json-source-1")).toHaveValue("");
   await page.locator("#json-sort-1").check();
+  await page.locator("#json-source-1").fill('{"key":42}');
   await page.locator("#json-query-1").fill(".key");
   await page.clock.runFor(1100);
   await page.locator("#json-reset-1").click();
@@ -90,5 +99,6 @@ test("corrupt cache falls back to a blank workspace and resets persist", async (
   await page.locator('[data-tool="time"]').click();
   await simulateExit(page);
   await page.reload();
-  await expect(page.locator("#time-panel")).toBeVisible();
+  await expect(page.locator("#json-panel")).toBeVisible();
+  await expect(page.locator("#json-result-1")).toHaveValue('{\n  "key": 42\n}');
 });

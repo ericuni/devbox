@@ -1,14 +1,15 @@
 import { initEditorTools } from "../editor/editor-tools";
 import { initTabRename } from "./tab-rename";
 import { cloneToolForm } from "./tool-template";
-import { initFields, type WorkspaceController, type SavedTab } from "./workspace";
+import { initFields, type Workspace, type SavedTab } from "./workspace";
 
 interface ToolTabDefinition {
   id: string;
   init: (root: HTMLElement, createTab: () => HTMLElement) => () => void;
 }
 
-export function initToolTabs(tools: readonly ToolTabDefinition[], workspace: WorkspaceController) {
+export function initToolTabs(tools: readonly ToolTabDefinition[], workspace: Workspace) {
+  const readers: Record<string, () => SavedTab[]> = {};
   for (const { id: tool, init } of tools) {
     const panel = document.getElementById(`${tool}-panel`)!;
     const template = panel.querySelector<HTMLFormElement>(":scope > form[data-tab-template]");
@@ -44,9 +45,8 @@ export function initToolTabs(tools: readonly ToolTabDefinition[], workspace: Wor
       if (focus) tab.button.focus();
       tab.button.scrollIntoView({ block: "nearest", inline: "nearest" });
     }
-    let restoring = true;
     const create = (saved?: SavedTab): HTMLElement => {
-      while (!restoring && tabs.some(tab => tab.button.textContent === `Tab ${sequence + 1}`)) sequence++;
+      while (!saved && tabs.some(tab => tab.button.textContent === `Tab ${sequence + 1}`)) sequence++;
       const number = ++sequence;
       const id = `${tool}-tab-${number}`;
       const view = document.createElement("div");
@@ -83,9 +83,6 @@ export function initToolTabs(tools: readonly ToolTabDefinition[], workspace: Wor
         const disposeTool = init(view, () => create());
         const disposeEditors = initEditorTools(view);
         disposeView = () => { disposeTool(); disposeEditors(); };
-        if (saved && (tool === "json" || tool === "yaml" || tool === "diff")) {
-          form.dispatchEvent(new Event("submit"));
-        }
         saved = undefined;
       }
       const tab: Tab = {
@@ -115,20 +112,24 @@ export function initToolTabs(tools: readonly ToolTabDefinition[], workspace: Wor
         if (!tabs.length) create();
         else if (active === tab) select(tabs[Math.min(index, tabs.length - 1)]!, true);
       });
-      if (!restoring) select(tab, number > 1);
+      if (!saved) select(tab, number > 1);
       return view;
     };
     add.addEventListener("click", () => create());
-    const previous = workspace.state.tools[tool];
-    if (previous) {
-      for (const tab of previous.tabs) create(tab);
-      delete workspace.state.tools[tool];
+    const previous = workspace[tool];
+    if (previous?.length) {
+      for (const tab of previous) create(tab);
+      select(tabs[0]!);
+      delete workspace[tool];
     } else {
       create();
     }
-    select(tabs[previous?.active ?? 0]!);
-    restoring = false;
     document.querySelector(`[data-tool="${tool}"]`)!.addEventListener("click", () => active?.mount());
-    workspace.readers.set(tool, () => ({ active: tabs.indexOf(active!), tabs: tabs.map(tab => tab.read()) }));
+    readers[tool] = () => tabs.map(tab => tab.read());
   }
+  return () => {
+    const snapshot: Workspace = {};
+    for (const [tool, read] of Object.entries(readers)) snapshot[tool] = read();
+    return JSON.stringify(snapshot);
+  };
 }

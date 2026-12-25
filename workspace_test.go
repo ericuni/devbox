@@ -20,7 +20,7 @@ func TestWorkspace(t *testing.T) {
 	assert.Empty(data)
 	assert.NoDirExists(dir)
 
-	first := `{"tool":"json","tools":{"json":{"active":1,"tabs":[{"name":"draft","fields":{"json-source":"{\n"}},{"name":"second","fields":{"json-query":".items","json-sort":true}}]},"yaml":{"active":0,"tabs":[{"name":"example","fields":{"yaml-source":"a: b"}}]}}}`
+	first := `{"json":[{"name":"draft","fields":{"json-source":"{\n"}},{"name":"second","fields":{"json-query":".items","json-sort":true}}],"yaml":[{"name":"example","fields":{"yaml-source":"a: b"}}]}`
 	assert.NoError(saveWorkspace(first))
 	raw, err := os.ReadFile(path)
 	assert.NoError(err)
@@ -35,7 +35,7 @@ func TestWorkspace(t *testing.T) {
 	assert.NoError(err)
 	assert.JSONEq(first, data)
 
-	second := `{"tool":"time","tools":{"json":{"active":0,"tabs":[{"name":"second","fields":{"json-source":"new"}}]}}}`
+	second := `{"json":[{"name":"second","fields":{"json-source":"new"}}]}`
 	assert.NoError(saveWorkspace(second))
 	entries, err := os.ReadDir(dir)
 	assert.NoError(err)
