@@ -686,3 +686,27 @@ for (const rows of [100, 9000]) {
     expect(positions.gap).toBeLessThan(2);
   });
 }
+
+test("Proto conversion preserves input, supports nested paths and resets to JSON", async ({ page }) => {
+  const panel = page.locator("#json-panel");
+  const source = page.locator("#json-source-1");
+  const result = page.locator("#json-result-1");
+  const raw = 'user:<id:3853832839514685587> params:"{\\"a\\":1}"';
+  await source.fill(raw);
+  await panel.getByLabel("Proto → JSON").check();
+  await expect(panel.getByLabel("输入 Proto")).toHaveValue(raw);
+  await expect(result).toHaveValue(/"params": "\{\\"a\\":1\}"/);
+  await page.locator("#json-nested-1").check();
+  await page.locator("#json-sort-1").check();
+  await expect(result).toHaveValue('{\n  "params": {\n    "a": 1\n  },\n  "user": {\n    "id": 3853832839514685587\n  }\n}');
+  await result.evaluate((el: HTMLTextAreaElement) => {
+    el.setSelectionRange(el.value.indexOf('"a"'), el.value.indexOf('"a"') + 3);
+    el.dispatchEvent(new Event("select"));
+  });
+  await expect(page.locator("#json-path-1")).toHaveValue(".params | fromjson | .a");
+  await panel.getByRole("button", { name: "重置选项" }).click();
+  await expect(panel.getByLabel("Proto → JSON")).not.toBeChecked();
+  await expect(source).toHaveValue(raw);
+  await expect(result).toHaveValue("");
+  await expect(page.locator("#json-status-1")).toContainText("JSON 无效");
+});
