@@ -21,6 +21,10 @@ export function parseNestedJSON(value: string): Node | undefined {
 
 // Render from syntax nodes, never from JS objects or numeric values.
 export function formatJSON(source: string, sortKeys = false, nested = false): string {
+  return formatJSONNode(parseJSON(source), source, sortKeys, nested);
+}
+
+export function formatJSONNode(root: Node, source: string, sortKeys: boolean, nested: boolean): string {
   function render(node: Node, text: string, level: number, depth: number): string {
     if (depth > 256) throw new Error("JSON 嵌套超过 256 层");
     if (node.type === "string" && nested) {
@@ -52,5 +56,5 @@ export function formatJSON(source: string, sortKeys = false, nested = false): st
     });
     return open + "\n" + lines.join(",\n") + "\n" + "  ".repeat(level) + close;
   }
-  return render(parseJSON(source), source, 0, 0);
+  return render(root, source, 0, 0);
 }

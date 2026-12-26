@@ -17,6 +17,11 @@ test("URL parser handles custom schemes, nested values, filtering and isolated t
   await expect(result).toHaveValue(/"inner": \{/);
   await view.getByLabel("+ 作为空格", { exact: true }).uncheck();
   await expect(result).toHaveValue(/a\+b/);
+  const output = await result.inputValue();
+  await view.getByRole("searchbox").fill('"room_id":771');
+  await expect(view.locator('[data-id="url-parameters"] tr')).toHaveCount(1);
+  await expect(view.locator('[data-id="url-parameters"] pre')).toContainText('"inner": {');
+  await expect(result).toHaveValue(output);
   await view.getByRole("searchbox").fill("room_id");
   await expect(view.locator('[data-id="url-parameters"] tr')).toHaveCount(2);
   await panel.getByRole("button", { name: "新建标签页" }).click();
