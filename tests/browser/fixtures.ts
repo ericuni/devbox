@@ -35,7 +35,6 @@ export const test = base.extend({
       body: `
         export const DefaultService = {
           loadWorkspace: async () => sessionStorage.getItem("workspace") ?? "",
-          info: async () => ({ os: "test", arch: "test", goVersion: "test" })
         };
         export const JSONTool = {
           query: (source, query) => new Promise((resolve, reject) => {
@@ -45,7 +44,7 @@ export const test = base.extend({
       `,
     }));
     await page.goto("/");
-    await expect(page.locator("#info")).toContainText("test/test");
+    await expect(page.locator("#json-source-1")).toBeVisible();
     await use(page);
     expect(errors, "No uncaught browser errors").toEqual([]);
   },

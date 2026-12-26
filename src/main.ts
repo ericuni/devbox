@@ -1,5 +1,4 @@
 import { initNavigation } from "./app/navigation";
-import { DefaultService } from "./mygo";
 import { initClock } from "./app/clock";
 import { initTimeTool } from "./tools/time/time-tool";
 import { initToolTabs } from "./app/tool-tabs";
@@ -22,11 +21,3 @@ initNavigation(tabs.activate);
 window.snapshotWorkspace = tabs.snapshotWorkspace;
 const updateTimeTool = initTimeTool();
 initClock(updateTimeTool);
-
-const infoLabel = document.querySelector<HTMLElement>("#info")!;
-try {
-  const info = await DefaultService.info();
-  infoLabel.textContent = `${info.os}/${info.arch} · ${info.goVersion} · MyGo 0.5.5`;
-} catch {
-  infoLabel.textContent = "本地模式 · jq 查询请使用桌面应用";
-}
