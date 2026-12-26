@@ -17,7 +17,7 @@ devbox saves open tabs, inputs, and options **in plain text** at `~/.cache/devbo
 
 ## Development
 
-On macOS, install Bun and Go 1.27.1 or later, then run the following from the project root.
+On macOS, install Bun and Go 1.27.3 or later, then run the following from the project root.
 
 ```sh
 bun install --frozen-lockfile
