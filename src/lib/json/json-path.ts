@@ -3,10 +3,13 @@ import { formatJSON, parseJSON, parseNestedJSON } from "./json-format";
 
 // Keep syntax nodes so selecting a field never rounds large JSON numbers.
 export function createJSONSelectionResolver(source: string, output: string, nested: boolean) {
-  const original = parseJSON(source);
-  const rendered = parseJSON(output);
+  let original: Node | undefined;
+  let rendered: Node | undefined;
   const nestedNodes = new WeakMap<Node, Node | undefined>();
   return (offset: number) => {
+    // 首次选中字段时才解析原文和输出, 后续选择复用语法树.
+    original ??= parseJSON(source);
+    rendered ??= parseJSON(output);
     let selected = findNodeAtOffset(rendered, offset);
     if (!selected) return;
     if (selected.type === "property") selected = selected.children![1]!;

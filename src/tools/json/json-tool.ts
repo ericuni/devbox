@@ -7,11 +7,8 @@ import { createJSONSelectionResolver } from "../../lib/json/json-path";
 import { protoToJSON } from "../../lib/json/proto-text";
 
 type SelectionResolver = ReturnType<typeof createJSONSelectionResolver>;
-type PathSnapshot = {
-  source: string;
-  output: string;
-  nested: boolean;
-  resolve?: SelectionResolver;
+type PathState = {
+  resolve: SelectionResolver;
   lastOffset?: number;
   selection?: ReturnType<SelectionResolver>;
 };
@@ -33,23 +30,21 @@ export function initJSONTool(root: HTMLElement) {
   const copyValue = required<HTMLButtonElement>("value-copy");
   const feedback = createCopyFeedback(required("path-feedback"));
 
-  let snapshot: PathSnapshot | undefined;
+  let pathState: PathState | undefined;
   function updatePath() {
     feedback.clear();
-    path.value = snapshot?.selection?.path ?? "";
-    copy.disabled = copyValue.disabled = !snapshot?.selection;
+    path.value = pathState?.selection?.path ?? "";
+    copy.disabled = copyValue.disabled = !pathState?.selection;
   }
   function clearPath() {
-    snapshot = undefined;
+    pathState = undefined;
     path.placeholder = "在输出中选中字段, 显示 jq 语句";
     updatePath();
   }
   function selectOffset(offset: number) {
-    if (!snapshot || offset === snapshot.lastOffset) return;
-    // 首次选中字段时才解析当前结果.
-    snapshot.resolve ??= createJSONSelectionResolver(snapshot.source, snapshot.output, snapshot.nested);
-    snapshot.lastOffset = offset;
-    snapshot.selection = snapshot.resolve(offset);
+    if (!pathState || offset === pathState.lastOffset) return;
+    pathState.lastOffset = offset;
+    pathState.selection = pathState.resolve(offset);
     updatePath();
   }
   result.addEventListener("json-select-offset", event => selectOffset((event as CustomEvent<number>).detail));
@@ -57,10 +52,10 @@ export function initJSONTool(root: HTMLElement) {
     result.addEventListener(event, () => selectOffset(result.selectionStart));
   }
   copy.addEventListener("click", () => {
-    if (snapshot?.selection) void feedback.copy(snapshot.selection.path, "jq copied");
+    if (pathState?.selection) void feedback.copy(pathState.selection.path, "jq copied");
   });
   copyValue.addEventListener("click", () => {
-    if (snapshot?.selection) void feedback.copy(snapshot.selection.value(), "value copied");
+    if (pathState?.selection) void feedback.copy(pathState.selection.value(), "value copied");
   });
   let revision = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -85,7 +80,7 @@ export function initJSONTool(root: HTMLElement) {
       const output = query.value === "" ? formatted : await JSONTool.query(formatted, query.value);
       if (current !== revision) return;
       setEditorValue(result, output);
-      if (query.value === "") snapshot = { source: json, output, nested: nested.checked };
+      if (query.value === "") pathState = { resolve: createJSONSelectionResolver(json, output, nested.checked) };
       else path.placeholder = "自定义查询结果无法直接反推原始字段路径";
       status.textContent = output === "" ? "查询完成, 无结果." : "处理完成. 原始输入已保留.";
     } catch (error) {
