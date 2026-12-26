@@ -55,24 +55,25 @@ test("renaming saves on Enter and blur, cancels on Escape, and dismisses the con
 
 test("the JSON field menu copies the clicked row after folding and preserves text selections", async ({ page }) => {
   const panel = page.locator("#json-panel");
-  await panel.locator('[data-id="json-source"]').fill('{"a":[1,2],"b":9007199254740993}');
+  await panel.locator('[data-id="json-source"]').fill('{"a":[1,2],"header":9007199254740993}');
   await page.clock.runFor(400);
   await panel.getByRole("button", { name: "折叠第 2 行", exact: true }).click();
-  const row = panel.locator(".json-fold-code").filter({ hasText: '"b"' });
-  const open = () => row.evaluate(el => el.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true })));
-  expect(await open()).toBe(true);
+  const key = panel.locator(".json-fold-code").getByText('"header"', { exact: true });
+  const open = () => key.click({ button: "right" });
+  expect(await key.evaluate(el => el.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true })))).toBe(true);
   await page.evaluate(() => {
     Object.defineProperty(window, "mygo", { value: {} });
     window.testBridge.fieldAction = "jq";
   });
-  expect(await open()).toBe(false);
+  await open();
   await expect(panel.locator('[data-id="json-path-feedback"]')).toHaveText("jq copied");
   await page.evaluate(() => { window.testBridge.fieldAction = "value"; });
-  expect(await open()).toBe(false);
+  await open();
   await expect(panel.locator('[data-id="json-path-feedback"]')).toHaveText("value copied");
-  await row.evaluate(el => window.getSelection()!.selectAllChildren(el));
-  expect(await open()).toBe(true);
-  expect(await page.evaluate(() => window.testBridge.copied)).toEqual([".b", "9007199254740993"]);
+  await key.evaluate(el => window.getSelection()!.selectAllChildren(el));
+  await open();
+  expect(await page.evaluate(() => window.getSelection()!.toString())).toBe('"header"');
+  expect(await page.evaluate(() => window.testBridge.copied)).toEqual([".header", "9007199254740993"]);
 });
 
 test("jq cancels obsolete calls and ignores late responses after edits, reset and tab close", async ({ page }) => {

@@ -59,7 +59,17 @@ export function initJSONTool(root: HTMLElement) {
   }
   copy.addEventListener("click", () => copyField("jq"));
   copyValue.addEventListener("click", () => copyField("value"));
+  // WebKit 会在右键按下后, contextmenu 触发前自动选中单词.
+  let fieldClick = false;
+  form.addEventListener("mousedown", event => {
+    fieldClick = (event.button === 2 || event.ctrlKey) && isMyGo() && !!pathState
+      && event.target instanceof Element && !!event.target.closest(".json-fold-code");
+  });
+  form.addEventListener("selectstart", event => {
+    if (fieldClick) event.preventDefault();
+  });
   form.addEventListener("contextmenu", async event => {
+    fieldClick = false;
     if (!isMyGo() || !pathState || !(event.target instanceof Element)) return;
     const code = event.target.closest<HTMLElement>(".json-fold-code");
     if (!code || !window.getSelection()?.isCollapsed || code.closest(".all-selected")) return;
