@@ -43,9 +43,20 @@ func main() {
 	}
 	mygo.Bind(DefaultService{})
 	mygo.Bind(JSONTool{})
+	files := &FileService{}
+	mygo.Bind(files)
+	var window *mygo.Window
+	mygo.App.OnOpenFiles(func(paths []string) {
+		files.enqueue(paths)
+		if window != nil {
+			if err := FilesPending.EmitPage(window.Page(), true); err != nil {
+				log.Printf("[%s] file notification failed, err=%+v", where, err)
+			}
+		}
+	})
 
 	mygo.App.WhenReady(func() {
-		window := mygo.NewWindow(mygo.WindowOptions{
+		window = mygo.NewWindow(mygo.WindowOptions{
 			Title:           "devbox",
 			Width:           960,
 			Height:          640,

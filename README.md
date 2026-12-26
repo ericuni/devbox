@@ -11,6 +11,15 @@ A macOS developer toolkit built with Go, TypeScript, Vite, and MyGo.
 - **Mermaid** — Preview diagrams from Mermaid or Markdown and export them as SVG or PNG.
 - **Time converter** — Convert between Beijing time (UTC+8) and Unix timestamps in seconds or milliseconds.
 
+## Opening files
+
+Click **打开文件**, press **⌘O**, or drop files onto the window. In Finder, choose **Open With → devbox** or drop files onto the Dock icon.
+
+- Open two JSON files together to compare them in JSON Diff. Use the swap button to reverse the sides.
+- Other selections open one named tab per file. JSON opens in the formatter, YAML (`.yaml`, `.yml`) in YAML → JSON, and Mermaid (`.mmd`, `.mermaid`) or Markdown (`.md`, `.markdown`) in the Mermaid preview.
+
+Use UTF-8 files. Devbox imports a copy into the workspace and never writes changes back to the source file.
+
 ## Workspace
 
 devbox saves open tabs, inputs, and options **in plain text** at `~/.cache/devbox/workspace.json` when you close the window or quit normally. On startup, it opens the JSON formatter and selects the first tab in each tool. Outputs are recalculated when you open a tab.

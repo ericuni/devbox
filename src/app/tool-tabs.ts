@@ -9,7 +9,7 @@ interface ToolTabDefinition {
 }
 
 export function initToolTabs(tools: readonly ToolTabDefinition[], workspace: Workspace) {
-  const panels: Record<string, { mount: () => void; read: () => SavedTab[] }> = {};
+  const panels: Record<string, { mount: () => void; open: (tab: SavedTab) => void; read: () => SavedTab[] }> = {};
   for (const { id: tool, init } of tools) {
     const panel = document.getElementById(`${tool}-panel`)!;
     const template = panel.querySelector<HTMLFormElement>(":scope > form[data-tab-template]");
@@ -45,7 +45,7 @@ export function initToolTabs(tools: readonly ToolTabDefinition[], workspace: Wor
       if (focus) tab.button.focus();
       tab.button.scrollIntoView({ block: "nearest", inline: "nearest" });
     }
-    const create = (saved?: SavedTab): HTMLElement => {
+    const create = (saved?: SavedTab, activate = !saved): HTMLElement => {
       while (!saved && tabs.some(tab => tab.button.textContent === `Tab ${sequence + 1}`)) sequence++;
       const number = ++sequence;
       const id = `${tool}-tab-${number}`;
@@ -113,7 +113,7 @@ export function initToolTabs(tools: readonly ToolTabDefinition[], workspace: Wor
         if (!tabs.length) create();
         else if (active === tab) select(tabs[Math.min(index, tabs.length - 1)]!, true);
       });
-      if (!saved) select(tab, number > 1);
+      if (activate) select(tab, number > 1);
       return view;
     };
     add.addEventListener("click", () => create());
@@ -127,12 +127,17 @@ export function initToolTabs(tools: readonly ToolTabDefinition[], workspace: Wor
     }
     panels[tool] = {
       mount: () => active?.mount(),
+      open: tab => create(tab, true),
       read: () => tabs.map(tab => tab.read()),
     };
   }
   return {
     activate(tool: string) {
       panels[tool]?.mount();
+    },
+    open(tool: string, tab: SavedTab) {
+      document.querySelector<HTMLButtonElement>(`[data-tool="${tool}"]`)!.click();
+      panels[tool]!.open(tab);
     },
     snapshotWorkspace() {
       const snapshot: Workspace = {};

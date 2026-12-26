@@ -38,6 +38,8 @@ export const test = base.extend({
           copyText: text => navigator.clipboard.writeText(text),
           loadWorkspace: async () => sessionStorage.getItem("workspace") ?? "",
         };
+        export const FileService = { takeFiles: async () => [] };
+        export const events = { filesPending: { on() {} } };
         export const JSONTool = {
           fieldMenu: async () => window.testBridge.fieldAction,
           query: {
