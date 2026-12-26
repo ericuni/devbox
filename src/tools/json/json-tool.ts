@@ -1,3 +1,4 @@
+import { isMyGo } from "mygo-runtime";
 import { createCopyFeedback } from "../../lib/copy-feedback";
 import { toolElements } from "../../app/tool-template";
 import { setEditorValue } from "../../editor/editor-value";
@@ -51,19 +52,41 @@ export function initJSONTool(root: HTMLElement) {
   for (const event of ["select", "click", "keyup"]) {
     result.addEventListener(event, () => selectOffset(result.selectionStart));
   }
-  copy.addEventListener("click", () => {
-    if (pathState?.selection) void feedback.copy(pathState.selection.path, "jq copied");
+  function copyField(action: string, selection = pathState?.selection) {
+    if (!selection) return;
+    if (action === "jq") void feedback.copy(selection.path, "jq copied");
+    if (action === "value") void feedback.copy(selection.value(), "value copied");
+  }
+  copy.addEventListener("click", () => copyField("jq"));
+  copyValue.addEventListener("click", () => copyField("value"));
+  form.addEventListener("contextmenu", async event => {
+    if (!isMyGo() || !pathState || !(event.target instanceof Element)) return;
+    const code = event.target.closest<HTMLElement>(".json-fold-code");
+    if (!code || !window.getSelection()?.isCollapsed || code.closest(".all-selected")) return;
+    const selection = pathState.resolve(Number(code.dataset.offset));
+    if (!selection) return;
+    event.preventDefault();
+    const snapshot = pathState;
+    try {
+      const action = await JSONTool.fieldMenu();
+      if (pathState === snapshot) copyField(action, selection);
+    } catch (error) {
+      console.error("Cannot open JSON field menu", error);
+    }
   });
-  copyValue.addEventListener("click", () => {
-    if (pathState?.selection) void feedback.copy(pathState.selection.value(), "value copied");
-  });
-  let revision = 0;
+
+  let activeQuery: AbortController | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
-  async function render() {
+  function cancelPending() {
     clearTimeout(timer);
-    const current = ++revision;
+    activeQuery?.abort();
+    activeQuery = undefined;
     clearPath();
+  }
+
+  async function render() {
+    cancelPending();
     setEditorValue(result, "");
     status.classList.remove("error");
     const type = proto.checked ? "Proto" : "JSON";
@@ -74,19 +97,23 @@ export function initJSONTool(root: HTMLElement) {
       return;
     }
     status.textContent = "处理中…";
+    const request = query.value ? new AbortController() : undefined;
+    activeQuery = request;
     try {
       const json = proto.checked ? protoToJSON(source.value) : source.value;
       const formatted = formatJSON(json, sortKeys.checked, nested.checked);
-      const output = query.value === "" ? formatted : await JSONTool.query(formatted, query.value);
-      if (current !== revision) return;
+      const output = request ? await JSONTool.query.with({ signal: request.signal })(formatted, query.value) : formatted;
+      if (request?.signal.aborted) return;
       setEditorValue(result, output);
-      if (query.value === "") pathState = { resolve: createJSONSelectionResolver(json, output, nested.checked) };
+      if (!request) pathState = { resolve: createJSONSelectionResolver(json, output, nested.checked) };
       else path.placeholder = "自定义查询结果无法直接反推原始字段路径";
       status.textContent = output === "" ? "查询完成, 无结果." : "处理完成. 原始输入已保留.";
     } catch (error) {
-      if (current !== revision) return;
+      if (request?.signal.aborted) return;
       status.textContent = String(error);
       status.classList.add("error");
+    } finally {
+      if (activeQuery === request) activeQuery = undefined;
     }
   }
 
@@ -96,9 +123,7 @@ export function initJSONTool(root: HTMLElement) {
   });
   for (const input of [source, query]) {
     input.addEventListener("input", () => {
-      ++revision;
-      clearPath();
-      clearTimeout(timer);
+      cancelPending();
       setEditorValue(result, "");
       status.classList.remove("error");
       status.textContent = "等待处理…";
@@ -116,5 +141,5 @@ export function initJSONTool(root: HTMLElement) {
     void render();
   });
   if (source.value || proto.checked) void render();
-  return () => { clearTimeout(timer); ++revision; clearPath(); };
+  return cancelPending;
 }

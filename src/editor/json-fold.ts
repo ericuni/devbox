@@ -92,8 +92,9 @@ export function initJSONFold(textarea: HTMLTextAreaElement, surface: HTMLElement
     event.clipboardData.setData("text/plain", textarea.value);
   });
   view.addEventListener("pointerdown", event => {
+    if (event.button !== 0) return;
     clearSelectAll();
-    if (event.button === 0 && (event.target as Element).closest(".json-fold-code")) dragPointer = event.pointerId;
+    if ((event.target as Element).closest(".json-fold-code")) dragPointer = event.pointerId;
   });
   function endDrag(event?: PointerEvent) {
     if (dragPointer === undefined || (event && event.pointerId !== dragPointer)) return;
@@ -195,6 +196,7 @@ export function initJSONFold(textarea: HTMLTextAreaElement, surface: HTMLElement
       }
       const code = document.createElement("span");
       code.className = "json-fold-code";
+      code.dataset.offset = String(offsets[row.number - 1]! + row.text.search(/\S/));
       code.innerHTML = highlightCode(row.text, "json");
       line.append(gutter, code);
       lines.insertBefore(line, previous ? previous.nextSibling : lines.firstChild);

@@ -4,7 +4,8 @@ declare global {
   interface Window {
     snapshotWorkspace?: () => string;
     testBridge: {
-      queries: { source: string; query: string; resolve: (value: string) => void; reject: (error: Error) => void }[];
+      queries: { signal: AbortSignal; source: string; query: string; resolve: (value: string) => void; reject: (error: Error) => void }[];
+      fieldAction?: "jq" | "value";
       copied: string[];
       failCopy: boolean;
       reads: { resolve: (value: string) => void; reject: (error: Error) => void }[];
@@ -34,12 +35,16 @@ export const test = base.extend({
       contentType: "application/javascript",
       body: `
         export const DefaultService = {
+          copyText: text => navigator.clipboard.writeText(text),
           loadWorkspace: async () => sessionStorage.getItem("workspace") ?? "",
         };
         export const JSONTool = {
-          query: (source, query) => new Promise((resolve, reject) => {
-            window.testBridge.queries.push({ source, query, resolve, reject });
-          })
+          fieldMenu: async () => window.testBridge.fieldAction,
+          query: {
+            with: ({ signal }) => (source, query) => new Promise((resolve, reject) => {
+              window.testBridge.queries.push({ signal, source, query, resolve, reject });
+            })
+          }
         };
       `,
     }));

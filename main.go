@@ -1,7 +1,9 @@
 package main
 
 import (
+	"context"
 	"log"
+	"time"
 
 	"github.com/egoist/mygo"
 )
@@ -20,8 +22,25 @@ func (DefaultService) ReadText() string {
 	return mygo.Clipboard.ReadText()
 }
 
+func logCall(ctx context.Context, call mygo.CallInfo, next func(context.Context) (any, error)) (any, error) {
+	const where = "logCall"
+	start := time.Now()
+	result, err := next(ctx)
+	status := "ok"
+	if ctx.Err() != nil {
+		status = "canceled"
+	} else if err != nil {
+		status = "failed"
+	}
+	log.Printf("[%s] IPC completed, method=%s, status=%s, elapsed=%s", where, call.Method, status, time.Since(start))
+	return result, err
+}
+
 func main() {
 	const where = "main"
+	if mygo.IsDev() {
+		mygo.Intercept(logCall)
+	}
 	mygo.Bind(DefaultService{})
 	mygo.Bind(JSONTool{})
 
@@ -37,8 +56,16 @@ func main() {
 			StateKey: "main",
 			// The frontend: devUrl during `mygo dev`, frontendDist
 			// embedded by `mygo build` otherwise (see mygo.json).
-			URL: "/",
+			URL:  "/",
+			Page: mygo.PageOptions{HighRefreshRate: true},
 		})
+		if mygo.IsDev() {
+			window.Page().OnConsoleMessage(func(message mygo.ConsoleMessage) {
+				if message.Level == mygo.ConsoleError || message.Level == mygo.ConsoleWarn {
+					log.Printf("[%s] frontend %s, source=%s:%d:%d, message=%s", where, message.Level, message.URL, message.Line, message.Column, message.Text)
+				}
+			})
+		}
 		flushBeforeClose(window)
 	})
 	if err := mygo.App.Run(); err != nil {

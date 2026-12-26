@@ -6,6 +6,7 @@
     "test": "bun test",
     "test:browser": "bun run generate && tsc -p tsconfig.browser.json && playwright test",
     "dev": "GOFLAGS=-buildvcs=false mygo dev",
+    "dev:automation": "GOFLAGS='-buildvcs=false -tags=devbox_automation' mygo dev",
     "build": "GOFLAGS=-buildvcs=false mygo build",
     "generate": "GOFLAGS=-buildvcs=false mygo generate",
     "dev:web": "vite",

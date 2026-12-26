@@ -23,9 +23,9 @@ function instance() {
 }
 
 function mockQueries() {
-  const pending: { args: [string, string]; resolve: (value: string) => void; reject: (error: Error) => void }[] = [];
-  spyOn(JSONTool, "query").mockImplementation((...args) =>
-    new Promise<string>((resolve, reject) => pending.push({ args, resolve, reject })));
+  const pending: { signal: AbortSignal; args: [string, string]; resolve: (value: string) => void; reject: (error: Error) => void }[] = [];
+  spyOn(JSONTool.query, "with").mockImplementation(({ signal }) => (...args) =>
+    new Promise<string>((resolve, reject) => pending.push({ signal: signal!, args, resolve, reject })));
   return pending;
 }
 
@@ -161,6 +161,7 @@ test("local formatting and reversible options do not call Go; jq ignores stale r
   expect(pending[0]!.args).toEqual(['{\n  "z": 9007199254740993,\n  "a": []\n}', ".a"]);
   get("nested").checked = false;
   get("nested").dispatchEvent(new Event("change"));
+  expect(pending[0]!.signal.aborted).toBe(true);
   expect(pending[1]!.args).toEqual([original, ".a"]);
   pending[1]!.resolve('"[]"');
   await flush();
@@ -202,6 +203,7 @@ test("tab instances isolate options and pending queries, and disposal ignores la
   a.get("form").dispatchEvent(new Event("submit"));
   b.get("form").dispatchEvent(new Event("submit"));
   expect(b.get("result").value).toContain('"b": 2');
+  expect(pending[0]!.signal.aborted).toBe(false);
   pending[0]!.resolve('1');
   await flush();
   expect(a.get("result").value).toBe('1');
@@ -209,6 +211,7 @@ test("tab instances isolate options and pending queries, and disposal ignores la
   expect(b.get("result").value).toContain('"b": 2');
   a.get("form").dispatchEvent(new Event("submit"));
   a.dispose();
+  expect(pending[1]!.signal.aborted).toBe(true);
   pending[1]!.resolve('late');
   await flush();
   expect(a.get("result").value).toBe('');

@@ -4,7 +4,7 @@ A macOS developer toolkit built with Go, TypeScript, Vite, and MyGo.
 
 ## Tools
 
-- **JSON formatter** — Format and fold JSON, sort keys, expand nested JSON, convert Protobuf logs without a schema, and run [jq queries](https://github.com/itchyny/gojq). With the query empty, select a field to copy its jq path or value.
+- **JSON formatter** — Format and fold JSON, sort keys, expand nested JSON, convert Protobuf logs without a schema, and run [jq queries](https://github.com/itchyny/gojq). With the query empty, select a field or right-click a row in the folded view to copy its jq path or value. Editing the input or query, resetting options, or closing the tab cancels its running jq query.
 - **JSON ↔ YAML** — Convert in either direction while preserving numeric precision and key order.
 - **JSON Diff** — Compare objects by key and arrays by index. Each difference includes a jq path and both values.
 - **URL parser** — Inspect URLs and custom schemes, filter query parameters, and export them as JSON.
@@ -25,6 +25,8 @@ bun run dev
 ```
 
 Vite reloads frontend changes. Editing Go code rebuilds and restarts the app.
+Open the `In a browser` URL printed by MyGo to debug the frontend with live Go bindings. The Vite URL alone serves only the frontend.
+In development, the terminal shows WebView warnings and errors, plus each Go call's method, status and duration. The IPC logger omits arguments and results.
 
 To build a locally signed DMG for your Mac, run `make dmg`. The app is not notarized.
 
@@ -48,4 +50,14 @@ bunx playwright install chromium webkit
 make test
 ```
 
-Browser tests mock the Go bindings and clipboard. Verify native behavior in the desktop app.
+Browser tests mock the Go bindings and clipboard.
+
+For desktop automation, start `bun run dev:automation`. In a second terminal, run the following from the project root to find the app and inspect its windows.
+
+```sh
+go run github.com/egoist/mygo/plugins/automation/cmd/mygo-automation list
+go run github.com/egoist/mygo/plugins/automation/cmd/mygo-automation open --pid PID
+go run github.com/egoist/mygo/plugins/automation/cmd/mygo-automation windows
+```
+
+Set `MYGO_AUTOMATION` to a private socket path before launch to connect with `open --socket` instead. Regular development and release builds omit the automation plugin.
