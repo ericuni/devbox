@@ -1,26 +1,26 @@
 import { createScanner, SyntaxKind } from "jsonc-parser";
 import { highlightCode } from "./syntax-highlight";
 
-export interface FoldRange { start: number; end: number; children: FoldRange[] }
+export interface FoldRange { start: number; end: number }
 
 // Scan source offsets to preserve number precision and multiple jq results.
 export function jsonFoldRanges(text: string): FoldRange[] {
-  const roots: FoldRange[] = [];
-  const stack: { kind: SyntaxKind; range: FoldRange }[] = [];
+  const ranges: FoldRange[] = [];
+  const stack: FoldRange[] = [];
   const scanner = createScanner(text, true);
   for (let token = scanner.scan(); token !== SyntaxKind.EOF; token = scanner.scan()) {
     if (scanner.getTokenError()) return [];
     if (token === SyntaxKind.OpenBraceToken || token === SyntaxKind.OpenBracketToken) {
-      const range = { start: scanner.getTokenOffset(), end: 0, children: [] };
-      (stack.at(-1)?.range.children ?? roots).push(range);
-      stack.push({ kind: token, range });
+      const range = { start: scanner.getTokenOffset(), end: 0 };
+      ranges.push(range);
+      stack.push(range);
     } else if (token === SyntaxKind.CloseBraceToken || token === SyntaxKind.CloseBracketToken) {
-      const entry = stack.pop();
-      if (!entry || (entry.kind === SyntaxKind.OpenBraceToken) !== (token === SyntaxKind.CloseBraceToken)) return [];
-      entry.range.end = scanner.getTokenOffset() + 1;
+      const range = stack.pop();
+      if (!range || (text[range.start] === "{") !== (token === SyntaxKind.CloseBraceToken)) return [];
+      range.end = scanner.getTokenOffset() + 1;
     }
   }
-  return stack.length ? [] : roots;
+  return stack.length ? [] : ranges;
 }
 
 export function initJSONFold(textarea: HTMLTextAreaElement, surface: HTMLElement, heading: HTMLElement) {
@@ -42,8 +42,7 @@ export function initJSONFold(textarea: HTMLTextAreaElement, surface: HTMLElement
   const mounted = new Map<number, HTMLElement>();
   const measure = document.createElement("canvas").getContext("2d")!;
   const widths = new Map<string, number>();
-  let measuredFont = "";
-  let measuredGutter = "";
+  measure.font = getComputedStyle(view).font;
   let gutterWidth = 62;
   let paintedWindow = "";
   let hadSelection = false;
@@ -217,29 +216,11 @@ export function initJSONFold(textarea: HTMLTextAreaElement, surface: HTMLElement
       rows.push({ number, text, range });
     }
     // Measure all projected rows, independently of the virtual window.
-    measure.font = getComputedStyle(view).font;
-    if (measure.font !== measuredFont) {
-      widths.clear();
-      measuredFont = measure.font;
-    }
-    // Size the gutter from the widest line number so long numbers are not clipped.
-    const gutterKey = `${measure.font}:${sourceLines.length}`;
-    if (gutterKey !== measuredGutter) {
-      gutterWidth = Math.max(62, Math.ceil(measure.measureText(String(sourceLines.length)).width) + 24);
-      measuredGutter = gutterKey;
-    }
-    lines.style.setProperty("--json-gutter-width", `${gutterWidth}px`);
     let width = 0;
     for (const row of rows) {
       let rowWidth = widths.get(row.text);
       if (rowWidth === undefined) {
-        let extra = 0;
-        const text = row.text.replace(/\t/g, (_tab, offset: number) => {
-          const count = 8 - (offset + extra) % 8;
-          extra += count - 1;
-          return " ".repeat(count);
-        });
-        rowWidth = measure.measureText(text).width;
+        rowWidth = measure.measureText(row.text).width;
         widths.set(row.text, rowWidth);
       }
       width = Math.max(width, rowWidth);
@@ -257,16 +238,15 @@ export function initJSONFold(textarea: HTMLTextAreaElement, surface: HTMLElement
     clearSelectAll();
     collapsed.clear();
     sourceLines = textarea.value ? textarea.value.split("\n") : [];
+    gutterWidth = Math.max(62, Math.ceil(measure.measureText(String(sourceLines.length)).width) + 24);
+    lines.style.setProperty("--json-gutter-width", `${gutterWidth}px`);
     offsets = [];
     let offset = 0;
     for (const line of sourceLines) { offsets.push(offset); offset += line.length + 1; }
     ranges = new Map();
-    const pending = [...jsonFoldRanges(textarea.value)].reverse();
-    while (pending.length) {
-      const range = pending.pop()!;
+    for (const range of jsonFoldRanges(textarea.value)) {
       const first = lineAt(range.start);
-      if (first !== lineAt(range.end - 1) && !ranges.has(first)) ranges.set(first, range);
-      for (let index = range.children.length - 1; index >= 0; index--) pending.push(range.children[index]!);
+      if (!ranges.has(first) && first !== lineAt(range.end - 1)) ranges.set(first, range);
     }
     view.scrollTop = 0;
     project();

@@ -3,10 +3,17 @@ import { jsonFoldRanges } from "../src/editor/json-fold";
 
 test("fold offsets preserve nested containers, escaped strings and large numbers", () => {
   const text = '{"value":9007199254740993,"a":[{"s":"}\\\"["},[]]}';
-  const [root] = jsonFoldRanges(text);
-  expect(text.slice(root!.start, root!.end)).toBe(text);
-  const array = root!.children[0]!;
-  expect(array.children.map(range => text.slice(range.start, range.end))).toEqual(['{"s":"}\\\"["}', '[]']);
+  const slices = jsonFoldRanges(text).map(({ start, end }) => text.slice(start, end));
+  expect(slices).toEqual([text, '[{"s":"}\\\"["},[]]', '{"s":"}\\\"["}', '[]']);
+});
+
+test("keeps outer ranges first when multiple containers start on one line", () => {
+  const text = '[{\n  "a": 1\n}]\n[]';
+  expect(jsonFoldRanges(text)).toEqual([
+    { start: 0, end: 14 },
+    { start: 1, end: 13 },
+    { start: 15, end: 17 },
+  ]);
 });
 
 test("supports jq streams and scalars and rejects incomplete containers", () => {
