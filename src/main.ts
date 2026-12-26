@@ -1,6 +1,6 @@
 import { initNavigation } from "./app/navigation";
 import { DefaultService } from "./mygo";
-import { initHeaderClock } from "./app/header-clock";
+import { initClock } from "./app/clock";
 import { initTimeTool } from "./tools/time/time-tool";
 import { initToolTabs } from "./app/tool-tabs";
 import { initJSONTool } from "./tools/json/json-tool";
@@ -19,8 +19,8 @@ window.snapshotWorkspace = initToolTabs([
   { id: "url", init: initURLTool },
   { id: "mermaid", init: initMermaidTool },
 ], workspace);
-initTimeTool();
-initHeaderClock();
+const updateTimeTool = initTimeTool();
+initClock(updateTimeTool);
 
 const infoLabel = document.querySelector<HTMLElement>("#info")!;
 try {

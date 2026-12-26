@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { convertTime, formatBeijing } from "../src/tools/time/time-convert";
+import { convertTime, formatBeijing } from "../src/lib/time-convert";
 
 test("converts Beijing dates and Unix seconds independently of the host timezone", () => {
   expect(convertTime('1970.01.01 08:00:00').seconds).toBe('0');

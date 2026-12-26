@@ -1,6 +1,6 @@
 import { createCopyFeedback } from "../../lib/copy-feedback";
 import { readText } from "../../platform/clipboard";
-import { convertTime, formatBeijing } from "./time-convert";
+import { convertTime } from "../../lib/time-convert";
 
 function copyButton(getText: () => string, label: string) {
   const button = document.createElement("button");
@@ -14,7 +14,7 @@ function copyButton(getText: () => string, label: string) {
 }
 
 export function initTimeTool() {
-  const currentDate = document.querySelector<HTMLElement>("#time-current-date")!;
+  const currentDate = document.querySelector<HTMLTimeElement>("#time-current-date")!;
   const currentStamp = document.querySelector<HTMLElement>("#time-current-stamp")!;
   for (const [element, label] of [[currentDate, "复制当前北京时间"], [currentStamp, "复制当前时间戳"]] as const) {
     const value = document.createElement("div");
@@ -22,14 +22,6 @@ export function initTimeTool() {
     element.before(value);
     value.append(element, copyButton(() => element.textContent ?? "", label));
   }
-  function update() {
-    const now = Math.floor(Date.now() / 1000);
-    currentDate.textContent = formatBeijing(now * 1000);
-    currentStamp.textContent = String(now);
-  }
-  update();
-  setInterval(update, 1000);
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) update(); });
   const rows = document.querySelector<HTMLElement>("#time-rows")!;
   let sequence = 0;
   function addRow() {
@@ -119,4 +111,9 @@ export function initTimeTool() {
   }
   document.querySelector("#time-add")!.addEventListener("click", addRow);
   addRow();
+  return (beijing: string, timestamp: string, iso: string) => {
+    currentDate.textContent = beijing;
+    currentDate.dateTime = iso;
+    currentStamp.textContent = timestamp;
+  };
 }

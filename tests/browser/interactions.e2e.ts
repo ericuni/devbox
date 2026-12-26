@@ -205,6 +205,31 @@ test("closing a tab cancels its pending debounce without starting a Go query", a
   await expect(panel.locator('[data-id="json-result"]')).toHaveValue("");
 });
 
+test.describe("shared Beijing clock", () => {
+  test.use({ timezoneId: "UTC" });
+
+  test("sidebar and time tool stay in sync across Beijing midnight", async ({ page }) => {
+    await page.locator('[data-tool="time"]').click();
+    const before = new Date("2026-11-06T15:59:59Z");
+    await page.clock.pauseAt(before);
+    await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+    await expect(page.locator("#clock")).toHaveText("23:59:59");
+    await expect(page.locator("#time-current-date")).toHaveText("2026.11.06 23:59:59");
+    await page.locator("#copy-clock").click();
+    expect(await page.evaluate(() => window.testBridge.copied.at(-1))).toBe("23:59:59");
+
+    await page.clock.runFor(1000);
+    await expect(page.locator("#clock")).toHaveText("00:00:00");
+    await expect(page.locator("#time-current-date")).toHaveText("2026.11.07 00:00:00");
+    await expect(page.locator("#time-current-date")).toHaveAttribute("datetime", "2026-11-06T16:00:00.000Z");
+    await page.getByRole("button", { name: "复制当前北京时间", exact: true }).click();
+    expect(await page.evaluate(() => window.testBridge.copied.at(-1))).toBe("2026.11.07 00:00:00");
+    const stamp = String(before.getTime() / 1000 + 1);
+    await expect(page.locator("#timestamp")).toHaveText(stamp);
+    await expect(page.locator("#time-current-stamp")).toHaveText(stamp);
+  });
+});
+
 test("header copy ignores a late failure after a newer copy succeeds", async ({ page }) => {
   const status = page.locator("#clock-copy-status");
   await page.evaluate(() => {

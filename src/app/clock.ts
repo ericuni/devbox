@@ -1,6 +1,7 @@
+import { formatBeijing } from "../lib/time-convert";
 import { createCopyFeedback } from "../lib/copy-feedback";
 
-export function initHeaderClock() {
+export function initClock(onTick: (beijing: string, timestamp: string, iso: string) => void) {
   const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
   const clock = $<HTMLTimeElement>("#clock");
   const timestamp = $("#timestamp");
@@ -14,10 +15,14 @@ export function initHeaderClock() {
     });
   }
   function updateClock() {
-    const now = new Date();
-    clock.textContent = now.toLocaleTimeString();
-    clock.dateTime = now.toISOString();
-    timestamp.textContent = String(Math.floor(now.getTime() / 1000));
+    const seconds = Math.floor(Date.now() / 1000);
+    const beijing = formatBeijing(seconds * 1000);
+    const iso = new Date(seconds * 1000).toISOString();
+    const stamp = String(seconds);
+    clock.textContent = beijing.slice(-8);
+    clock.dateTime = iso;
+    timestamp.textContent = stamp;
+    onTick(beijing, stamp, iso);
   }
   updateClock();
   setInterval(updateClock, 1000);
