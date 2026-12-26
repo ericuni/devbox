@@ -1,4 +1,4 @@
-export function initNavigation() {
+export function initNavigation(onActivate: (tool: string) => void) {
   const buttons = document.querySelectorAll<HTMLButtonElement>("[data-tool]");
   for (const button of buttons) {
     button.addEventListener("click", () => {
@@ -9,6 +9,7 @@ export function initNavigation() {
         else item.removeAttribute("aria-current");
         document.getElementById(item.getAttribute("aria-controls")!)!.hidden = !selected;
       }
+      onActivate(button.dataset.tool!);
     });
   }
 }

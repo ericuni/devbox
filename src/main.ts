@@ -11,14 +11,15 @@ import { initURLTool } from "./tools/url/url-tool";
 import { loadWorkspace } from "./app/workspace";
 
 const workspace = await loadWorkspace();
-initNavigation();
-window.snapshotWorkspace = initToolTabs([
+const tabs = initToolTabs([
   { id: "json", init: initJSONTool },
   { id: "yaml", init: initYAMLTool },
   { id: "diff", init: initDiffTool },
   { id: "url", init: initURLTool },
   { id: "mermaid", init: initMermaidTool },
 ], workspace);
+initNavigation(tabs.activate);
+window.snapshotWorkspace = tabs.snapshotWorkspace;
 const updateTimeTool = initTimeTool();
 initClock(updateTimeTool);
 
