@@ -35,14 +35,16 @@ export function parseURL(source: string, plusAsSpace = true) {
 
 export function formatParameters(parameters: URLParameter[], nested = false) {
   const entries = new Map<string, string[]>();
-  const rows = parameters.map(({ name, value }) => {
+  const rows = [];
+  for (const { name, value } of parameters) {
     const node = parseNestedJSON(value);
     const display = node ? formatJSONNode(node, value, false, nested) : value;
+    rows.push({ name, value, display });
+
     const values = entries.get(name) ?? [];
     values.push(nested && node ? display : JSON.stringify(value));
     entries.set(name, values);
-    return { name, value, display };
-  });
+  }
   const json = formatJSON(`{${[...entries].map(([name, values]) =>
     `${JSON.stringify(name)}:${values.length === 1 ? values[0] : `[${values.join(",")}]`}`,
   ).join(",")}}`);
