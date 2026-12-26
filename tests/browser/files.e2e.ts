@@ -44,3 +44,25 @@ test("dropping mixed files routes each supported file and reports errors", async
   await expect(page.locator("#yaml-result-2")).toHaveValue(/"x": 3/);
   await expect(page.locator("#json-source-1")).toHaveValue("");
 });
+
+test("opening a file exits Mermaid fullscreen and keeps the imported tab interactive", async ({ page }) => {
+  const mermaid = page.locator('[data-tool="mermaid"]');
+  await mermaid.click();
+  const source = page.locator("#mermaid-source-1");
+  await source.fill("graph TD\n A-->B");
+  const expand = page.locator("#mermaid-expand-1");
+  await expand.click();
+  await page.getByRole("dialog").evaluate(el => {
+    const dataTransfer = new DataTransfer();
+    dataTransfer.items.add(new File(['{"id":1}'], "example.json"));
+    el.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer }));
+  });
+  const imported = page.locator("#json-source-2");
+  await expect(imported).toHaveValue('{"id":1}');
+  await expect(page.locator("dialog[open]")).toHaveCount(0);
+  await imported.click();
+  await expect(imported).toBeFocused();
+  await mermaid.click();
+  await expect(expand).toHaveText("全屏");
+  await expect(source).toHaveValue("graph TD\n A-->B");
+});

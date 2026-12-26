@@ -49,6 +49,8 @@ func main() {
 	mygo.App.OnOpenFiles(func(paths []string) {
 		files.enqueue(paths)
 		if window != nil {
+			window.Restore()
+			window.Focus()
 			if err := FilesPending.EmitPage(window.Page(), true); err != nil {
 				log.Printf("[%s] file notification failed, err=%+v", where, err)
 			}

@@ -136,6 +136,7 @@ export function initToolTabs(tools: readonly ToolTabDefinition[], workspace: Wor
       panels[tool]?.mount();
     },
     open(tool: string, tab: SavedTab) {
+      document.querySelector<HTMLDialogElement>(".tool-tab-view dialog:modal")?.close();
       document.querySelector<HTMLButtonElement>(`[data-tool="${tool}"]`)!.click();
       panels[tool]!.open(tab);
     },
