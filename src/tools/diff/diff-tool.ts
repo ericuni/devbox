@@ -1,8 +1,19 @@
 import { toolElements } from "../../app/tool-template";
 import { setEditorValue } from "../../editor/editor-value";
+import { diffParts } from "./diff-details";
 import { initDiffSearch } from "./diff-search";
 import { diffJSON } from "./json-diff";
 import { createDiffRows } from "./diff-view";
+
+function prepareComparison(left: string, right: string, nested: boolean) {
+  const { differences, truncated } = diffJSON(left, right, nested);
+  const counts = { added: 0, removed: 0, changed: 0 };
+  const rows = differences.map(diff => {
+    counts[diff.kind]++;
+    return { ...diff, parts: diffParts(diff.left, diff.right) };
+  });
+  return { rows, counts, truncated };
+}
 
 export function initDiffTool(root: HTMLElement) {
   const required = toolElements(root, "diff");
@@ -17,7 +28,7 @@ export function initDiffTool(root: HTMLElement) {
   const search = initDiffSearch(results);
   let timer: ReturnType<typeof setTimeout> | undefined;
 
-  const comparisons = new Map<boolean, ReturnType<typeof diffJSON>>();
+  const comparisons = new Map<boolean, ReturnType<typeof prepareComparison>>();
 
   function clearResults() {
     rows.replaceChildren();
@@ -32,12 +43,10 @@ export function initDiffTool(root: HTMLElement) {
     try {
       let comparison = comparisons.get(nested.checked);
       if (!comparison) {
-        comparison = diffJSON(left.value, right.value, nested.checked);
+        comparison = prepareComparison(left.value, right.value, nested.checked);
         comparisons.set(nested.checked, comparison);
       }
-      const { differences, truncated } = comparison;
-      const counts = { added: 0, removed: 0, changed: 0 };
-      for (const diff of differences) counts[diff.kind]++;
+      const { rows: differences, counts, truncated } = comparison;
       rows.append(createDiffRows(differences));
       search.refreshSearch();
       results.hidden = differences.length === 0;

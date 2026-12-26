@@ -2,7 +2,7 @@ import { findMatches } from "../../editor/text-search";
 import { diffParts, urlDifferences, type DiffPart } from "./diff-details";
 import type { JSONDifference } from "./json-diff";
 
-const inlineChanges = new WeakMap<JSONDifference, ReturnType<typeof diffParts>>();
+type DiffRow = JSONDifference & { parts: ReturnType<typeof diffParts> };
 const content = new WeakMap<HTMLElement, DiffPart[]>();
 function createDiffValue(parts: DiffPart[]) {
   const pre = document.createElement("pre");
@@ -42,17 +42,13 @@ export function renderDiffValue(pre: HTMLElement, query: string): HTMLElement[] 
   return marks;
 }
 
-export function createDiffRows(differences: readonly JSONDifference[]): DocumentFragment {
+export function createDiffRows(differences: readonly DiffRow[]): DocumentFragment {
   const labels = { added: "新增", removed: "删除", changed: "修改" };
   const fragment = document.createDocumentFragment();
   for (const diff of differences) {
     const row = document.createElement("tr");
     row.className = `diff-${diff.kind}`;
-    let parts = inlineChanges.get(diff);
-    if (!parts) {
-      parts = diffParts(diff.left, diff.right);
-      inlineChanges.set(diff, parts);
-    }
+    const { parts } = diff;
     for (const values of [[{ text: labels[diff.kind] }], [{ text: diff.path }], parts.left, parts.right]) {
       const cell = document.createElement("td");
       cell.append(createDiffValue(values));

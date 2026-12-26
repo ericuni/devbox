@@ -100,6 +100,31 @@ test("YAML reversal updates values, labels and both syntax overlays", async ({ p
   await expect(result).toHaveValue('{\n  "value": 9007199254740993\n}');
 });
 
+test("Diff keeps highlights in sync when switching modes, editing and swapping", async ({ page }) => {
+  await page.locator('[data-tool="diff"]').click();
+  const panel = page.locator("#diff-panel");
+  const nested = panel.getByLabel("嵌套解析");
+  const right = panel.locator('[data-id="diff-right"]');
+  const path = panel.locator("tbody td:nth-child(2)");
+  const added = panel.locator(".diff-inline-added");
+  const input = (n: number) => JSON.stringify({ data: JSON.stringify({ n }) });
+  await panel.locator('[data-id="diff-left"]').fill(input(1));
+  await right.fill(input(2));
+  await expect(path).toHaveText(".data");
+  await nested.check();
+  await expect(path).toHaveText(".data.n");
+  await nested.uncheck();
+  await expect(path).toHaveText(".data");
+  await expect(added).toHaveText("2");
+  await right.fill(input(3));
+  await nested.check();
+  await expect(added).toHaveText("3");
+  await panel.getByRole("button", { name: "交换左右" }).click();
+  await nested.uncheck();
+  await expect(added).toHaveText("1");
+  await expect(panel.locator(".diff-inline-removed")).toHaveText("3");
+});
+
 test("Diff search preserves inline changes, navigates matches and copies the complete table", async ({ page }) => {
   await page.locator('[data-tool="diff"]').click();
   const panel = page.locator("#diff-panel");
