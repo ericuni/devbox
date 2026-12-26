@@ -38,6 +38,16 @@
             <span class="nav-icon" aria-hidden="true">◷</span>时间
           </button>
         </nav>
+        <div class="file-actions">
+          <button id="open-files" class="nav-item" type="button" title="打开 JSON、YAML、Mermaid 或 Markdown 文件，两个 JSON 将自动对比">
+            <svg class="nav-icon" aria-hidden="true" width="22" height="16" viewBox="0 0 20 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round">
+              <path d="M2 14V2h6l2 2h7v3M2 14l2-7h15l-2 7Z"/>
+            </svg>
+            打开文件<kbd aria-hidden="true">⌘O</kbd>
+          </button>
+          <input id="file-picker" type="file" multiple hidden accept=".json,.yaml,.yml,.mmd,.mermaid,.md,.markdown" />
+          <div id="file-error" role="alert" hidden></div>
+        </div>
         <div class="sidebar-footer">
           <span>本地处理 · 无需上传</span
           ><button

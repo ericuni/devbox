@@ -8,10 +8,23 @@ import (
 	"strings"
 	"time"
 
+	"github.com/egoist/mygo"
 	"github.com/itchyny/gojq"
 )
 
 type JSONTool struct{}
+
+// FieldMenu returns the chosen copy action, or an empty string on dismissal.
+func (JSONTool) FieldMenu(ctx context.Context) string {
+	var action string
+	choose := func(item *mygo.MenuItem, _ *mygo.Window) { action = item.ID }
+	menu := mygo.NewMenu([]*mygo.MenuItem{
+		{ID: "jq", Label: "复制 jq 路径", Click: choose},
+		{ID: "value", Label: "复制值", Click: choose},
+	})
+	menu.Popup(mygo.CallerWindow(ctx))
+	return action
+}
 
 // Query executes jq on JSON prepared by the frontend.
 func (JSONTool) Query(ctx context.Context, source string, query string) (string, error) {

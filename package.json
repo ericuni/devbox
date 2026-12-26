@@ -6,6 +6,7 @@
     "test": "bun test",
     "test:browser": "bun run generate && tsc -p tsconfig.browser.json && playwright test",
     "dev": "GOFLAGS=-buildvcs=false mygo dev",
+    "dev:automation": "GOFLAGS='-buildvcs=false -tags=devbox_automation' mygo dev",
     "build": "GOFLAGS=-buildvcs=false mygo build",
     "generate": "GOFLAGS=-buildvcs=false mygo generate",
     "dev:web": "vite",
@@ -17,13 +18,13 @@
     "highlight.js": "^11.12.0",
     "jsonc-parser": "3.3.1",
     "mermaid": "13.0.0",
-    "mygo-runtime": "0.5.5",
+    "mygo-runtime": "1.0.0-beta.16",
     "yaml": "2.8.3"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.0",
     "@types/node": "^26.6.6",
-    "mygo-cli": "0.5.5",
+    "mygo-cli": "1.0.0-beta.16",
     "typescript": "^7",
     "vite": "^8"
   }

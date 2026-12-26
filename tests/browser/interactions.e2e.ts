@@ -53,7 +53,30 @@ test("renaming saves on Enter and blur, cancels on Escape, and dismisses the con
   await expect(tab).toBeFocused();
 });
 
-test("jq ignores stale results and failures, including a response after its tab closes", async ({ page }) => {
+test("the JSON field menu copies the clicked row after folding and preserves text selections", async ({ page }) => {
+  const panel = page.locator("#json-panel");
+  await panel.locator('[data-id="json-source"]').fill('{"a":[1,2],"header":9007199254740993}');
+  await page.clock.runFor(400);
+  await panel.getByRole("button", { name: "折叠第 2 行", exact: true }).click();
+  const key = panel.locator(".json-fold-code").getByText('"header"', { exact: true });
+  const open = () => key.click({ button: "right" });
+  expect(await key.evaluate(el => el.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true })))).toBe(true);
+  await page.evaluate(() => {
+    Object.defineProperty(window, "mygo", { value: {} });
+    window.testBridge.fieldAction = "jq";
+  });
+  await open();
+  await expect(panel.locator('[data-id="json-path-feedback"]')).toHaveText("jq copied");
+  await page.evaluate(() => { window.testBridge.fieldAction = "value"; });
+  await open();
+  await expect(panel.locator('[data-id="json-path-feedback"]')).toHaveText("value copied");
+  await key.evaluate(el => window.getSelection()!.selectAllChildren(el));
+  await open();
+  expect(await page.evaluate(() => window.getSelection()!.toString())).toBe('"header"');
+  expect(await page.evaluate(() => window.testBridge.copied)).toEqual([".header", "9007199254740993"]);
+});
+
+test("jq cancels obsolete calls and ignores late responses after edits, reset and tab close", async ({ page }) => {
   const panel = page.locator("#json-panel");
   const source = panel.locator('[data-id="json-source"]');
   const query = panel.locator('[data-id="json-query"]');
@@ -62,6 +85,7 @@ test("jq ignores stale results and failures, including a response after its tab 
   await query.fill(".a");
   await expect.poll(() => page.evaluate(() => window.testBridge.queries.length)).toBe(1);
   await query.fill(".b");
+  expect(await page.evaluate(() => window.testBridge.queries[0]!.signal.aborted)).toBe(true);
   await expect.poll(() => page.evaluate(() => window.testBridge.queries.length)).toBe(2);
   await page.evaluate(() => window.testBridge.queries[1]!.resolve("2"));
   await expect(result).toHaveValue("2");
@@ -70,11 +94,13 @@ test("jq ignores stale results and failures, including a response after its tab 
   await panel.getByRole("button", { name: "格式化 / 查询", exact: true }).click();
   await expect.poll(() => page.evaluate(() => window.testBridge.queries.length)).toBe(3);
   await panel.getByRole("button", { name: "重置选项" }).click();
+  expect(await page.evaluate(() => window.testBridge.queries[2]!.signal.aborted)).toBe(true);
   await page.evaluate(() => window.testBridge.queries[2]!.resolve("stale result"));
   await expect(result).toHaveValue('{\n  "a": 1,\n  "b": 2\n}');
   await query.fill(".a");
   await expect.poll(() => page.evaluate(() => window.testBridge.queries.length)).toBe(4);
   await panel.getByRole("button", { name: "关闭 Tab 1" }).click();
+  expect(await page.evaluate(() => window.testBridge.queries[3]!.signal.aborted)).toBe(true);
   await page.evaluate(() => window.testBridge.queries[3]!.resolve("closed result"));
   await expect(panel.getByRole("tab")).toHaveText("Tab 2");
   await expect(result).toHaveValue("");

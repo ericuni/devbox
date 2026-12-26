@@ -1,3 +1,4 @@
+import { initOpenFiles } from "./app/open-files";
 import { initNavigation } from "./app/navigation";
 import { initClock } from "./app/clock";
 import { initTimeTool } from "./tools/time/time-tool";
@@ -21,3 +22,4 @@ initNavigation(tabs.activate);
 window.snapshotWorkspace = tabs.snapshotWorkspace;
 const updateTimeTool = initTimeTool();
 initClock(updateTimeTool);
+initOpenFiles(tabs.open);
