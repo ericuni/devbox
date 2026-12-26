@@ -1,8 +1,13 @@
 import { findMatches } from "../../editor/text-search";
-import { diffParts, urlDifferences, type DiffPart } from "./diff-details";
+import type { DiffPart, diffParts } from "./diff-details";
 import type { JSONDifference } from "./json-diff";
 
-const inlineChanges = new WeakMap<JSONDifference, ReturnType<typeof diffParts>>();
+type Parts = ReturnType<typeof diffParts>;
+type DiffRow = Pick<JSONDifference, "kind" | "path"> & {
+  parts: Parts;
+  url?: { changed: number; rows: { name: string; parts: Parts }[] };
+};
+
 const content = new WeakMap<HTMLElement, DiffPart[]>();
 function createDiffValue(parts: DiffPart[]) {
   const pre = document.createElement("pre");
@@ -42,40 +47,33 @@ export function renderDiffValue(pre: HTMLElement, query: string): HTMLElement[] 
   return marks;
 }
 
-export function createDiffRows(differences: readonly JSONDifference[]): DocumentFragment {
+export function createDiffRows(rows: readonly DiffRow[]): DocumentFragment {
   const labels = { added: "新增", removed: "删除", changed: "修改" };
   const fragment = document.createDocumentFragment();
-  for (const diff of differences) {
+  for (const { kind, path, parts, url } of rows) {
     const row = document.createElement("tr");
-    row.className = `diff-${diff.kind}`;
-    let parts = inlineChanges.get(diff);
-    if (!parts) {
-      parts = diffParts(diff.left, diff.right);
-      inlineChanges.set(diff, parts);
-    }
-    for (const values of [[{ text: labels[diff.kind] }], [{ text: diff.path }], parts.left, parts.right]) {
+    row.className = `diff-${kind}`;
+    for (const values of [[{ text: labels[kind] }], [{ text: path }], parts.left, parts.right]) {
       const cell = document.createElement("td");
       cell.append(createDiffValue(values));
       row.append(cell);
     }
     fragment.append(row);
-    const urlRows = urlDifferences(diff.left, diff.right);
-    if (urlRows) {
+    if (url) {
       const detailRow = document.createElement("tr");
       const cell = document.createElement("td");
       cell.colSpan = 4;
       const details = document.createElement("details");
       details.className = "url-diff";
       const summary = document.createElement("summary");
-      summary.textContent = `URL 拆解 · ${urlRows.filter(item => item.left !== item.right).length} 项变化`;
+      summary.textContent = `URL 拆解 · ${url.changed} 项变化`;
       const hint = document.createElement("p");
       hint.textContent = "query 参数按名称比较, 值已解码; 同名参数按出现顺序保留. 完整 URL 差异见上方.";
       details.append(summary, hint);
-      for (const item of urlRows) {
+      for (const item of url.rows) {
         const line = document.createElement("div");
         line.className = "url-diff-row";
-        const values = diffParts(item.left, item.right);
-        line.append(createDiffValue([{ text: item.name }]), createDiffValue(values.left), createDiffValue(values.right));
+        line.append(createDiffValue([{ text: item.name }]), createDiffValue(item.parts.left), createDiffValue(item.parts.right));
         details.append(line);
       }
       cell.append(details);

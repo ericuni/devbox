@@ -2,7 +2,6 @@ package main
 
 import (
 	"log"
-	"runtime"
 
 	"github.com/egoist/mygo"
 )
@@ -19,18 +18,6 @@ func (DefaultService) CopyText(text string) {
 // ReadText reads text from the native system clipboard.
 func (DefaultService) ReadText() string {
 	return mygo.Clipboard.ReadText()
-}
-
-// SystemInfo describes the machine the app runs on.
-type SystemInfo struct {
-	OS        string `json:"os"`
-	Arch      string `json:"arch"`
-	GoVersion string `json:"goVersion"`
-}
-
-// Info returns information about the system.
-func (DefaultService) Info() SystemInfo {
-	return SystemInfo{OS: runtime.GOOS, Arch: runtime.GOARCH, GoVersion: runtime.Version()}
 }
 
 func main() {

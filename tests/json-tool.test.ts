@@ -32,8 +32,7 @@ function mockQueries() {
 afterEach(() => mock.restore());
 const flush = async () => { await Promise.resolve(); await Promise.resolve(); };
 
-test("creates the path resolver on first selection using the rendered snapshot and reuses it", () => {
-  const create = spyOn(jsonPath, "createJSONSelectionResolver");
+test("resolves paths against the rendered snapshot until the next render", () => {
   const { get, dispose } = instance();
   try {
     const source = JSON.stringify({ data: '{"a":1,"b":2}' });
@@ -42,29 +41,22 @@ test("creates the path resolver on first selection using the rendered snapshot a
     get("nested").checked = true;
     get("nested").dispatchEvent(new Event("change"));
     const output = get("result").value;
-    expect(create).not.toHaveBeenCalled();
 
     // Change controls without rendering to verify that selection uses the saved snapshot.
     get("source").value = '{"other":3}';
     get("nested").checked = false;
     get("result").selectionStart = output.indexOf('"a"');
     get("result").dispatchEvent(new Event("select"));
-    expect(create).toHaveBeenCalledTimes(1);
-    expect(create).toHaveBeenLastCalledWith(source, output, true);
     expect(get("path").value).toBe(".data | fromjson | .a");
     get("result").selectionStart = output.indexOf('"b"');
     get("result").dispatchEvent(new Event("select"));
-    expect(create).toHaveBeenCalledTimes(1);
     expect(get("path").value).toBe(".data | fromjson | .b");
 
     get("form").dispatchEvent(new Event("submit"));
-    expect(create).toHaveBeenCalledTimes(1);
     expect(get("path").value).toBe("");
     const nextOutput = get("result").value;
     get("result").selectionStart = nextOutput.indexOf('"other"');
     get("result").dispatchEvent(new Event("select"));
-    expect(create).toHaveBeenCalledTimes(2);
-    expect(create).toHaveBeenLastCalledWith('{"other":3}', nextOutput, false);
     expect(get("path").value).toBe(".other");
   } finally {
     dispose();
@@ -72,7 +64,6 @@ test("creates the path resolver on first selection using the rendered snapshot a
 });
 
 test("discards unconsumed path snapshots during edits, queries, invalid input and disposal", async () => {
-  const create = spyOn(jsonPath, "createJSONSelectionResolver");
   const pending = mockQueries();
   const { get, dispose } = instance();
   const renderSource = () => {
@@ -82,7 +73,6 @@ test("discards unconsumed path snapshots during edits, queries, invalid input an
   };
   const select = () => {
     get("result").dispatchEvent(new Event("select"));
-    expect(create).not.toHaveBeenCalled();
     expect(get("path").value).toBe("");
   };
   try {

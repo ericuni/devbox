@@ -16,6 +16,7 @@ func TestJSONQuery(t *testing.T) {
 		{`[{"n":1},{"n":3}]`, `map(select(.n > 1)) | .[].n`, "3"},
 		{`{"x":1}`, "empty", ""},
 		{`null`, ".", "null"},
+		{`[{"a":1},[2]]`, ".[]", "{\n  \"a\": 1\n}\n[\n  2\n]"},
 		{`{"a":"[]"}`, ".a | type", `"string"`},
 	} {
 		got, err := tool.Query(context.Background(), tc.source, tc.query)

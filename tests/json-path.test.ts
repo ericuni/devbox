@@ -10,6 +10,20 @@ function createJSONPathResolver(source: string, output: string, nested: boolean)
   return (offset: number) => resolve(offset)?.path;
 }
 
+test("defers parsing until the first selection and reuses both syntax trees", () => {
+  const source = '{"a":1,"b":2}';
+  const output = formatJSON(source);
+  const parse = spyOn(jsonFormat, "parseJSON");
+  const resolve = createJSONPathResolver(source, output, false);
+  expect(parse).not.toHaveBeenCalled();
+  expect(resolve(output.indexOf('"a"'))).toBe(".a");
+  expect(parse).toHaveBeenCalledWith(source);
+  expect(parse).toHaveBeenCalledWith(output);
+  parse.mockClear();
+  expect(resolve(output.indexOf('"b"'))).toBe(".b");
+  expect(parse).not.toHaveBeenCalled();
+});
+
 test("reuses nested parses across fields and keeps caches local to each resolver", () => {
   const source = JSON.stringify({ outer: JSON.stringify({ inner: '{"a":1,"b":2}' }) });
   const output = formatJSON(source, false, true);

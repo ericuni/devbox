@@ -9,7 +9,7 @@ interface ToolTabDefinition {
 }
 
 export function initToolTabs(tools: readonly ToolTabDefinition[], workspace: Workspace) {
-  const readers: Record<string, () => SavedTab[]> = {};
+  const panels: Record<string, { mount: () => void; read: () => SavedTab[] }> = {};
   for (const { id: tool, init } of tools) {
     const panel = document.getElementById(`${tool}-panel`)!;
     const template = panel.querySelector<HTMLFormElement>(":scope > form[data-tab-template]");
@@ -125,12 +125,19 @@ export function initToolTabs(tools: readonly ToolTabDefinition[], workspace: Wor
     } else {
       create();
     }
-    document.querySelector(`[data-tool="${tool}"]`)!.addEventListener("click", () => active?.mount());
-    readers[tool] = () => tabs.map(tab => tab.read());
+    panels[tool] = {
+      mount: () => active?.mount(),
+      read: () => tabs.map(tab => tab.read()),
+    };
   }
-  return () => {
-    const snapshot: Workspace = {};
-    for (const [tool, read] of Object.entries(readers)) snapshot[tool] = read();
-    return JSON.stringify(snapshot);
+  return {
+    activate(tool: string) {
+      panels[tool]?.mount();
+    },
+    snapshotWorkspace() {
+      const snapshot: Workspace = {};
+      for (const [tool, panel] of Object.entries(panels)) snapshot[tool] = panel.read();
+      return JSON.stringify(snapshot);
+    },
   };
 }

@@ -100,6 +100,31 @@ test("YAML reversal updates values, labels and both syntax overlays", async ({ p
   await expect(result).toHaveValue('{\n  "value": 9007199254740993\n}');
 });
 
+test("Diff keeps highlights in sync when switching modes, editing and swapping", async ({ page }) => {
+  await page.locator('[data-tool="diff"]').click();
+  const panel = page.locator("#diff-panel");
+  const nested = panel.getByLabel("嵌套解析");
+  const right = panel.locator('[data-id="diff-right"]');
+  const path = panel.locator("tbody td:nth-child(2)");
+  const added = panel.locator(".diff-inline-added");
+  const input = (n: number) => JSON.stringify({ data: JSON.stringify({ n }) });
+  await panel.locator('[data-id="diff-left"]').fill(input(1));
+  await right.fill(input(2));
+  await expect(path).toHaveText(".data");
+  await nested.check();
+  await expect(path).toHaveText(".data.n");
+  await nested.uncheck();
+  await expect(path).toHaveText(".data");
+  await expect(added).toHaveText("2");
+  await right.fill(input(3));
+  await nested.check();
+  await expect(added).toHaveText("3");
+  await panel.getByRole("button", { name: "交换左右" }).click();
+  await nested.uncheck();
+  await expect(added).toHaveText("1");
+  await expect(panel.locator(".diff-inline-removed")).toHaveText("3");
+});
+
 test("Diff search preserves inline changes, navigates matches and copies the complete table", async ({ page }) => {
   await page.locator('[data-tool="diff"]').click();
   const panel = page.locator("#diff-panel");
@@ -185,7 +210,14 @@ test("Diff search reveals collapsed URL details and refreshes after the inputs b
   await expect(results.locator(".search-count")).toHaveText("1/1");
   await expect(details).toHaveAttribute("open", "");
   await expect(details.locator("mark.current-match")).toHaveText("hello world");
-  await panel.locator('[data-id="diff-right"]').fill(left);
+  const nested = panel.getByLabel("嵌套解析");
+  await nested.check();
+  await nested.uncheck();
+  await expect(details.locator("summary")).toHaveText("URL 拆解 · 1 项变化");
+  await expect(details.locator("mark.current-match")).toHaveText("hello world");
+  await panel.getByRole("button", { name: "交换左右" }).click();
+  await expect(details.locator(".url-diff-row pre:nth-child(3) mark")).toHaveText("hello world");
+  await panel.locator('[data-id="diff-left"]').fill(left);
   await expect(panel.locator('[data-id="diff-status"]')).toHaveText("两份 JSON 结构和值一致.");
   await expect(results).toBeHidden();
   await expect(results.locator("tbody tr")).toHaveCount(0);
@@ -205,10 +237,61 @@ test("closing a tab cancels its pending debounce without starting a Go query", a
   await expect(panel.locator('[data-id="json-result"]')).toHaveValue("");
 });
 
+test.describe("shared Beijing clock", () => {
+  test.use({ timezoneId: "UTC" });
+
+  test("sidebar and time tool stay in sync across Beijing midnight", async ({ page }) => {
+    await page.locator('[data-tool="time"]').click();
+    const before = new Date("2026-11-06T15:59:59Z");
+    await page.clock.pauseAt(before);
+    await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+    await expect(page.locator("#clock")).toHaveText("23:59:59");
+    await expect(page.locator("#time-current-date")).toHaveText("2026.11.06 23:59:59");
+    await page.locator("#copy-clock").click();
+    expect(await page.evaluate(() => window.testBridge.copied.at(-1))).toBe("23:59:59");
+
+    await page.clock.runFor(1000);
+    await expect(page.locator("#clock")).toHaveText("00:00:00");
+    await expect(page.locator("#time-current-date")).toHaveText("2026.11.07 00:00:00");
+    await expect(page.locator("#time-current-date")).toHaveAttribute("datetime", "2026-11-06T16:00:00.000Z");
+    await page.getByRole("button", { name: "复制当前北京时间", exact: true }).click();
+    expect(await page.evaluate(() => window.testBridge.copied.at(-1))).toBe("2026.11.07 00:00:00");
+    const stamp = String(before.getTime() / 1000 + 1);
+    await expect(page.locator("#timestamp")).toHaveText(stamp);
+    await expect(page.locator("#time-current-stamp")).toHaveText(stamp);
+  });
+});
+
+test("header copy ignores a late failure after a newer copy succeeds", async ({ page }) => {
+  const status = page.locator("#clock-copy-status");
+  await page.evaluate(() => {
+    const write = navigator.clipboard.writeText;
+    navigator.clipboard.writeText = () => {
+      navigator.clipboard.writeText = write;
+      return new Promise<void>((_, reject) => {
+        window.addEventListener("fail-first-copy", () => reject(new Error("late failure")), { once: true });
+      });
+    };
+  });
+  await page.locator("#copy-clock").click();
+  await expect(status).toHaveText("正在复制…");
+  await page.locator("#copy-timestamp").click();
+  await expect(status).toHaveText("时间戳已复制");
+  await page.evaluate(() => window.dispatchEvent(new Event("fail-first-copy")));
+  await expect(status).toHaveText("时间戳已复制");
+  await page.clock.fastForward(2000);
+  await expect(status).toBeEmpty();
+});
+
 test("time rows convert and copy, and ignore pastes after typing or removing the row", async ({ page }) => {
   await page.locator('[data-tool="time"]').click();
   const panel = page.locator("#time-panel");
   const input = panel.getByLabel("时间 1", { exact: true });
+  const copyInput = panel.getByRole("button", { name: "复制时间 1 输入", exact: true });
+  await copyInput.click();
+  await expect(copyInput).toHaveText("无内容");
+  await page.clock.fastForward(1500);
+  await expect(copyInput).toHaveText("复制");
   const paste = panel.getByRole("button", { name: "粘贴到时间 1", exact: true });
   await paste.click();
   await expect.poll(() => page.evaluate(() => window.testBridge.reads.length)).toBe(1);

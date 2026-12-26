@@ -35,7 +35,7 @@ func (JSONTool) Query(ctx context.Context, source string, query string) (string,
 	ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
 	defer cancel()
 	iter := code.RunWithContext(ctx, input)
-	var output strings.Builder
+	var output bytes.Buffer
 	// jq 查询可以产生零个或多个结果, 例如 .users[], 因此需要循环读取迭代器直到结束.
 	// 每次 Next 返回一个完整结果, 数组也算一个结果, 并非遍历结果中的字段或元素.
 	for count := 0; ; count++ {
@@ -56,23 +56,12 @@ func (JSONTool) Query(ctx context.Context, source string, query string) (string,
 		if err != nil {
 			return "", err
 		}
-		formatted, err := indentJSON(encoded)
-		if err != nil {
-			return "", err
-		}
-		if output.Len()+len(formatted) > 4*1024*1024 {
-			return "", fmt.Errorf("jq 结果超过 4 MiB, 请缩小查询范围")
-		}
 		if count > 0 {
 			output.WriteByte('\n')
 		}
-		output.WriteString(formatted)
+		if err := json.Indent(&output, encoded, "", "  "); err != nil {
+			return "", err
+		}
 	}
 	return output.String(), nil
-}
-
-func indentJSON(raw []byte) (string, error) {
-	var output bytes.Buffer
-	err := json.Indent(&output, raw, "", "  ")
-	return output.String(), err
 }

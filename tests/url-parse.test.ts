@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { formatParameter, parametersJSON, parseURL } from "../src/tools/url/url-parse";
+import { formatParameters, parseURL } from "../src/tools/url/url-parse";
 
 describe("URL parser", () => {
   test("custom schemes decode JSON once and preserve large IDs and nested JSON", () => {
@@ -9,15 +9,37 @@ describe("URL parser", () => {
     expect(parsed.parts[3]!.value).toBe("webcast_room");
     expect(parsed.parameters[0]!.value).toBe("7713868970721692431");
     expect(parsed.parameters[1]!.value).toBe(json);
-    expect(formatParameter(json, true)).toContain('"room_id": 7713868970721692431');
-    expect(formatParameter(json, true)).toContain('"recommend_info": {');
-    expect(parametersJSON(parsed.parameters, true)).toContain('"room_id": 7713868970721692431');
-    expect(JSON.parse(parametersJSON(parsed.parameters)).ecom_live_params).toBe(json);
+    const { rows, json: output } = formatParameters(parsed.parameters, true);
+    expect(rows[1]!.display).toContain('"room_id": 7713868970721692431');
+    expect(rows[1]!.display).toContain('"recommend_info": {');
+    expect(output).toContain('"room_id": 7713868970721692431');
+    expect(JSON.parse(formatParameters(parsed.parameters).json).ecom_live_params).toBe(json);
+  });
+  test("preserves raw parameter rows and groups duplicate keys in first-seen order", () => {
+    const { rows, json } = formatParameters([
+      { name: "10", value: '{"n":1}' },
+      { name: "2", value: "true" },
+      { name: "10", value: "[broken" },
+    ], true);
+    expect(rows).toEqual([
+      { name: "10", value: '{"n":1}', display: '{\n  "n": 1\n}' },
+      { name: "2", value: "true", display: "true" },
+      { name: "10", value: "[broken", display: "[broken" },
+    ]);
+    expect(json).toBe(`{
+  "10": [
+    {
+      "n": 1
+    },
+    "[broken"
+  ],
+  "2": "true"
+}`);
   });
   test("duplicates, empty values, equals signs and prototype-like names survive export", () => {
     const parsed = parseURL("https://example.com/?x=1&x=2&empty&=value&__proto__=safe&eq=a=b");
     expect(parsed.parameters).toHaveLength(6);
-    const result = JSON.parse(parametersJSON(parsed.parameters));
+    const result = JSON.parse(formatParameters(parsed.parameters).json);
     expect(result.x).toEqual(["1", "2"]);
     expect(result.empty).toBe("");
     expect(result[""]).toBe("value");

@@ -60,6 +60,7 @@ export function initViewer(root: HTMLElement) {
   }
 
   function magnify(factor: number) {
+    if (factor <= 1 && zoom <= minManualZoom) return;
     const viewport = canvas.getBoundingClientRect();
     const centerX = viewport.left + canvas.clientWidth / 2;
     const centerY = viewport.top + canvas.clientHeight / 2;
@@ -72,7 +73,6 @@ export function initViewer(root: HTMLElement) {
     const x = (centerX - before.left) / before.width;
     const y = centerY > before.bottom ? before.height / 2 : centerY - before.top;
 
-    if (factor <= 1 && zoom <= minManualZoom) return;
     fit = false;
     zoom = Math.max(minManualZoom, zoom * factor);
     layout();

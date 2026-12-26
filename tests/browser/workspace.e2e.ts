@@ -39,6 +39,8 @@ test("restores open tabs and raw inputs, starting on the first tool and tab", as
   await expect(json).toBeVisible();
   await expect(tabs.first()).toHaveAttribute("title", tabName);
   await expect(tabs.first()).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator("#yaml-source-1")).toHaveCount(0);
+  await expect(page.locator("#json-source-2")).toHaveCount(0);
   // Exit again without visiting YAML or the second JSON tab.
   await simulateExit(page);
   await page.reload();
