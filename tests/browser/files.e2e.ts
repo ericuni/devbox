@@ -7,14 +7,14 @@ test("open a JSON file in a named tab without overwriting the draft", async ({ p
   const chooser = page.waitForEvent("filechooser");
   await page.getByRole("button", { name: "打开文件" }).click();
   const text = '{"id":9007199254740993}';
-  await (await chooser).setFiles(file("原始.JSON", "\uFEFF" + text));
-  await expect(page.getByRole("tab", { name: "原始.JSON" })).toHaveAttribute("aria-selected", "true");
+  await (await chooser).setFiles(file("原始.v2.JSON", "\uFEFF" + text));
+  await expect(page.getByRole("tab", { name: "原始.v2", exact: true })).toHaveAttribute("aria-selected", "true");
   await expect(page.locator("#json-source-2")).toHaveValue(text);
   await expect(page.locator("#json-result-2")).toHaveValue(/9007199254740993/);
   await expect(page.locator("#json-source-1")).toHaveValue("unfinished");
   await page.evaluate(() => sessionStorage.setItem("workspace", window.snapshotWorkspace!()));
   await page.reload();
-  await page.getByRole("tab", { name: "原始.JSON" }).click();
+  await page.getByRole("tab", { name: "原始.v2", exact: true }).click();
   await expect(page.locator("#json-source-2")).toHaveValue(text);
 });
 
@@ -22,7 +22,7 @@ test("Cmd+O opens exactly two JSON files as an ordered comparison", async ({ pag
   const chooser = page.waitForEvent("filechooser");
   await page.locator("#json-source-1").press("Meta+o");
   await (await chooser).setFiles([file("before.json", '{"id":1}'), file("after.json", '{"id":2}')]);
-  await expect(page.getByRole("tab", { name: "before.json ↔ after.json" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tab", { name: "before ↔ after", exact: true })).toHaveAttribute("aria-selected", "true");
   await expect(page.locator("#diff-left-2")).toHaveValue('{"id":1}');
   await expect(page.locator("#diff-right-2")).toHaveValue('{"id":2}');
   await expect(page.locator("#diff-status-2")).toContainText("修改 1 项");
@@ -37,10 +37,10 @@ test("dropping mixed files routes each supported file and reports errors", async
     el.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer }));
   });
   await expect(page.getByRole("alert")).toContainText("bad.bin");
-  await expect(page.getByRole("tab", { name: "graph.mmd" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tab", { name: "graph", exact: true })).toHaveAttribute("aria-selected", "true");
   await expect(page.locator("#mermaid-source-2")).toHaveValue("graph TD\n A-->B");
   await page.locator('[data-tool="yaml"]').click();
-  await expect(page.getByRole("tab", { name: "config.yml" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tab", { name: "config", exact: true })).toHaveAttribute("aria-selected", "true");
   await expect(page.locator("#yaml-result-2")).toHaveValue(/"x": 3/);
   await expect(page.locator("#json-source-1")).toHaveValue("");
 });

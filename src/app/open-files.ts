@@ -2,6 +2,11 @@ import { isMyGo } from "mygo-runtime";
 import { events, FileService, type OpenedFile } from "../mygo";
 import type { SavedTab } from "./workspace";
 
+function tabName(name: string) {
+  const dot = name.lastIndexOf(".");
+  return dot > 0 ? name.slice(0, dot) : name;
+}
+
 function toolFor(name: string) {
   const ext = name.slice(name.lastIndexOf(".")).toLowerCase();
   switch (ext) {
@@ -36,14 +41,14 @@ export function initOpenFiles(open: (tool: string, tab: SavedTab) => void) {
     if (files.length === 2 && !failed.length && files.every(file => toolFor(file.name) === "json")) {
       const left = files[0]!, right = files[1]!;
       open("diff", {
-        name: `${left.name} ↔ ${right.name}`,
+        name: `${tabName(left.name)} ↔ ${tabName(right.name)}`,
         fields: { "diff-left": left.text, "diff-right": right.text },
       });
       return;
     }
     for (const file of files) {
       const tool = toolFor(file.name);
-      if (tool && !file.error) open(tool, { name: file.name, fields: { [`${tool}-source`]: file.text } });
+      if (tool && !file.error) open(tool, { name: tabName(file.name), fields: { [`${tool}-source`]: file.text } });
     }
   }
 
