@@ -210,7 +210,14 @@ test("Diff search reveals collapsed URL details and refreshes after the inputs b
   await expect(results.locator(".search-count")).toHaveText("1/1");
   await expect(details).toHaveAttribute("open", "");
   await expect(details.locator("mark.current-match")).toHaveText("hello world");
-  await panel.locator('[data-id="diff-right"]').fill(left);
+  const nested = panel.getByLabel("嵌套解析");
+  await nested.check();
+  await nested.uncheck();
+  await expect(details.locator("summary")).toHaveText("URL 拆解 · 1 项变化");
+  await expect(details.locator("mark.current-match")).toHaveText("hello world");
+  await panel.getByRole("button", { name: "交换左右" }).click();
+  await expect(details.locator(".url-diff-row pre:nth-child(3) mark")).toHaveText("hello world");
+  await panel.locator('[data-id="diff-left"]').fill(left);
   await expect(panel.locator('[data-id="diff-status"]')).toHaveText("两份 JSON 结构和值一致.");
   await expect(results).toBeHidden();
   await expect(results.locator("tbody tr")).toHaveCount(0);
