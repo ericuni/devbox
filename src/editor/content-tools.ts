@@ -1,4 +1,4 @@
-import { copyText } from "../platform/clipboard";
+import { createCopyFeedback } from "../lib/copy-feedback";
 
 function button(text: string, title: string) {
   const element = document.createElement("button");
@@ -21,21 +21,8 @@ export function initContentTools(host: HTMLElement, label: HTMLElement, getText:
   const toggle = button("搜索", "搜索字符串 (区分大小写)");
   toggle.setAttribute("aria-expanded", "false");
   heading.append(feedback, copy, toggle);
-  let revision = 0;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  copy.addEventListener("click", async () => {
-    const current = ++revision;
-    clearTimeout(timer);
-    try {
-      await copyText(getText());
-      if (current !== revision) return;
-      feedback.textContent = "已复制";
-    } catch {
-      if (current !== revision) return;
-      feedback.textContent = "复制失败";
-    }
-    timer = setTimeout(() => { feedback.textContent = ""; }, 2000);
-  });
+  const copyFeedback = createCopyFeedback(feedback);
+  copy.addEventListener("click", () => void copyFeedback.copy(getText()));
   const bar = document.createElement("div");
   bar.className = "editor-search";
   bar.hidden = true;
@@ -96,6 +83,6 @@ export function initContentTools(host: HTMLElement, label: HTMLElement, getText:
     refreshSearch() {
       if (input.value) refresh();
     },
-    dispose() { ++revision; clearTimeout(timer); },
+    dispose: copyFeedback.clear,
   };
 }

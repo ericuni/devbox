@@ -205,10 +205,36 @@ test("closing a tab cancels its pending debounce without starting a Go query", a
   await expect(panel.locator('[data-id="json-result"]')).toHaveValue("");
 });
 
+test("header copy ignores a late failure after a newer copy succeeds", async ({ page }) => {
+  const status = page.locator("#clock-copy-status");
+  await page.evaluate(() => {
+    const write = navigator.clipboard.writeText;
+    navigator.clipboard.writeText = () => {
+      navigator.clipboard.writeText = write;
+      return new Promise<void>((_, reject) => {
+        window.addEventListener("fail-first-copy", () => reject(new Error("late failure")), { once: true });
+      });
+    };
+  });
+  await page.locator("#copy-clock").click();
+  await expect(status).toHaveText("正在复制…");
+  await page.locator("#copy-timestamp").click();
+  await expect(status).toHaveText("时间戳已复制");
+  await page.evaluate(() => window.dispatchEvent(new Event("fail-first-copy")));
+  await expect(status).toHaveText("时间戳已复制");
+  await page.clock.fastForward(2000);
+  await expect(status).toBeEmpty();
+});
+
 test("time rows convert and copy, and ignore pastes after typing or removing the row", async ({ page }) => {
   await page.locator('[data-tool="time"]').click();
   const panel = page.locator("#time-panel");
   const input = panel.getByLabel("时间 1", { exact: true });
+  const copyInput = panel.getByRole("button", { name: "复制时间 1 输入", exact: true });
+  await copyInput.click();
+  await expect(copyInput).toHaveText("无内容");
+  await page.clock.fastForward(1500);
+  await expect(copyInput).toHaveText("复制");
   const paste = panel.getByRole("button", { name: "粘贴到时间 1", exact: true });
   await paste.click();
   await expect.poll(() => page.evaluate(() => window.testBridge.reads.length)).toBe(1);

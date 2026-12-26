@@ -1,10 +1,10 @@
+import { createCopyFeedback } from "../../lib/copy-feedback";
 import { toolElements } from "../../app/tool-template";
 import { setEditorValue } from "../../editor/editor-value";
 import { JSONTool } from "../../mygo";
 import { formatJSON } from "../../lib/json/json-format";
 import { createJSONSelectionResolver } from "../../lib/json/json-path";
 import { protoToJSON } from "../../lib/json/proto-text";
-import { copyText } from "../../platform/clipboard";
 
 export function initJSONTool(root: HTMLElement) {
   const required = toolElements(root, "json");
@@ -21,17 +21,14 @@ export function initJSONTool(root: HTMLElement) {
   const path = required<HTMLInputElement>("path");
   const copy = required<HTMLButtonElement>("path-copy");
   const copyValue = required<HTMLButtonElement>("value-copy");
-  const feedback = required("path-feedback");
+  const feedback = createCopyFeedback(required("path-feedback"));
   // 延迟到首次选中字段时才解析, 避免未使用路径功能时重复解析整份 JSON.
   let resolvePathArgs: [source: string, output: string, nested: boolean] | undefined;
   let resolvePath: ReturnType<typeof createJSONSelectionResolver> | undefined;
   let getSelectedValue: (() => string) | undefined;
-  let pathRevision = 0;
-  let feedbackTimer: ReturnType<typeof setTimeout> | undefined;
   let lastOffset: number | undefined;
   function clearPath() {
-    clearTimeout(feedbackTimer);
-    ++pathRevision;
+    feedback.clear();
     resolvePathArgs = undefined;
     resolvePath = undefined;
     lastOffset = undefined;
@@ -40,45 +37,27 @@ export function initJSONTool(root: HTMLElement) {
     copy.disabled = true;
     copyValue.disabled = true;
     getSelectedValue = undefined;
-    feedback.textContent = "";
   }
   function selectOffset(offset: number) {
     if (!resolvePathArgs || offset === lastOffset) return;
     resolvePath ??= createJSONSelectionResolver(...resolvePathArgs);
     lastOffset = offset;
-    clearTimeout(feedbackTimer);
-    ++pathRevision;
+    feedback.clear();
     const selection = resolvePath(offset);
     path.value = selection?.path ?? "";
     getSelectedValue = selection?.value;
     copyValue.disabled = !getSelectedValue;
     copy.disabled = !path.value;
-    feedback.textContent = "";
   }
   result.addEventListener("json-select-offset", event => selectOffset((event as CustomEvent<number>).detail));
   for (const event of ["select", "click", "keyup"]) {
     result.addEventListener(event, () => selectOffset(result.selectionStart));
   }
-  async function copyWithFeedback(text: string, message: string) {
-    clearTimeout(feedbackTimer);
-    const current = ++pathRevision;
-    try {
-      await copyText(text);
-      if (current === pathRevision) feedback.textContent = message;
-    } catch {
-      if (current === pathRevision) feedback.textContent = "复制失败";
-    }
-    if (current === pathRevision) {
-      feedbackTimer = setTimeout(() => {
-        if (current === pathRevision) feedback.textContent = "";
-      }, 2000);
-    }
-  }
   copy.addEventListener("click", () => {
-    if (path.value) void copyWithFeedback(path.value, "jq copied");
+    if (path.value) void feedback.copy(path.value, "jq copied");
   });
   copyValue.addEventListener("click", () => {
-    if (getSelectedValue) void copyWithFeedback(getSelectedValue(), "value copied");
+    if (getSelectedValue) void feedback.copy(getSelectedValue(), "value copied");
   });
   let revision = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;

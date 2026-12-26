@@ -1,4 +1,5 @@
-import { copyText, readText } from "../../platform/clipboard";
+import { createCopyFeedback } from "../../lib/copy-feedback";
+import { readText } from "../../platform/clipboard";
 import { convertTime, formatBeijing } from "./time-convert";
 
 function copyButton(getText: () => string, label: string) {
@@ -7,25 +8,8 @@ function copyButton(getText: () => string, label: string) {
   button.className = "secondary time-copy";
   button.textContent = "复制";
   button.setAttribute("aria-label", label);
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  let revision = 0;
-  button.addEventListener("click", async () => {
-    const current = ++revision;
-    clearTimeout(timer);
-    const text = getText();
-    if (!text) { button.textContent = "无内容"; }
-    else {
-      try {
-        await copyText(text);
-        if (current !== revision || !button.isConnected) return;
-        button.textContent = "已复制";
-      } catch {
-        if (current !== revision || !button.isConnected) return;
-        button.textContent = "复制失败";
-      }
-    }
-    timer = setTimeout(() => { button.textContent = "复制"; }, 1500);
-  });
+  const feedback = createCopyFeedback(button, { duration: 1500, empty: "无内容" });
+  button.addEventListener("click", () => void feedback.copy(getText()));
   return button;
 }
 
