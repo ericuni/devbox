@@ -106,24 +106,24 @@ test("jq cancels obsolete calls and ignores late responses after edits, reset an
   await expect(result).toHaveValue("");
 });
 
-test("YAML reversal updates values, labels and both syntax overlays", async ({ page }) => {
-  await page.locator('[data-tool="yaml"]').click();
-  const panel = page.locator("#yaml-panel");
-  const source = panel.locator('[data-id="yaml-source"]');
-  const result = panel.locator('[data-id="yaml-result"]');
-  await source.fill("# comment\nvalue: 9007199254740993\n");
-  await expect(result).toHaveValue('{\n  "value": 9007199254740993\n}');
+test("YAML input and JSON export preserve precision and switch highlighting", async ({ page }) => {
+  const panel = page.locator("#json-panel");
+  const raw = "# comment\nvalue: 9007199254740993\n";
+  const json = '{\n  "value": 9007199254740993\n}';
+  await panel.getByLabel("输入格式").selectOption("yaml");
+  await panel.getByLabel("输入 YAML").fill(raw);
+  await expect(page.locator("#json-result-1")).toHaveValue(json);
   await expect(panel.locator(".editor-syntax .hljs-comment")).toHaveText("# comment");
-  await panel.getByRole("button", { name: "反向转换结果" }).click();
-  await expect(panel.getByLabel("转换方向")).toHaveValue("json-yaml");
-  await expect(panel.getByLabel("输入 JSON", { exact: true })).toHaveValue('{\n  "value": 9007199254740993\n}');
-  await expect(panel.getByLabel("输出 YAML", { exact: true })).toHaveValue('"value": 9007199254740993\n');
-  await expect(panel.locator(".editor-syntax").nth(0)).toHaveText('{\n  "value": 9007199254740993\n}\n');
-  await expect(panel.locator(".editor-syntax").nth(1)).toHaveText('"value": 9007199254740993\n\n');
+  await panel.getByLabel("输入格式").selectOption("json");
+  await expect(panel.getByLabel("输入 JSON", { exact: true })).toHaveValue(raw);
   await expect(panel.locator(".editor-syntax .hljs-comment")).toHaveCount(0);
-  await panel.getByLabel("转换方向").selectOption("yaml-json");
-  await expect(panel.getByLabel("输入 YAML", { exact: true })).toHaveValue('{\n  "value": 9007199254740993\n}');
-  await expect(result).toHaveValue('{\n  "value": 9007199254740993\n}');
+  await expect(page.locator("#json-result-1")).toHaveValue("");
+  await page.locator('[data-tool="convert"]').click();
+  const converter = page.locator("#convert-panel");
+  await expect(converter.getByLabel("输出格式")).toHaveValue("yaml");
+  await converter.getByLabel("输入 JSON").fill(json);
+  await expect(converter.getByLabel("输出 YAML")).toHaveValue('"value": 9007199254740993\n');
+  await expect(converter.locator(".editor-syntax").nth(1)).toHaveText('"value": 9007199254740993\n\n');
 });
 
 test("Diff keeps highlights in sync when switching modes, editing and swapping", async ({ page }) => {
@@ -802,7 +802,7 @@ test("Proto conversion preserves input, supports nested paths and resets to JSON
   const result = page.locator("#json-result-1");
   const raw = 'user:<id:3853832839514685587> params:"{\\"a\\":1}"';
   await source.fill(raw);
-  await panel.getByLabel("Proto → JSON").check();
+  await panel.getByLabel("输入格式").selectOption("proto");
   await expect(panel.getByLabel("输入 Proto")).toHaveValue(raw);
   await expect(result).toHaveValue(/"params": "\{\\"a\\":1\}"/);
   await page.locator("#json-nested-1").check();
@@ -814,7 +814,7 @@ test("Proto conversion preserves input, supports nested paths and resets to JSON
   });
   await expect(page.locator("#json-path-1")).toHaveValue(".params | fromjson | .a");
   await panel.getByRole("button", { name: "重置选项" }).click();
-  await expect(panel.getByLabel("Proto → JSON")).not.toBeChecked();
+  await expect(panel.getByLabel("输入格式")).toHaveValue("json");
   await expect(source).toHaveValue(raw);
   await expect(result).toHaveValue("");
   await expect(page.locator("#json-status-1")).toContainText("JSON 无效");

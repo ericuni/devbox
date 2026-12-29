@@ -6,6 +6,7 @@ import * as jsonPath from "../src/lib/json/json-path";
 
 class Element extends EventTarget {
   value = "";
+  dataset = {};
   checked = false;
   textContent = "";
   selectionStart = 0;
@@ -14,10 +15,11 @@ class Element extends EventTarget {
 
 function instance() {
   const elements = new Map<string, Element>();
-  for (const id of ["source", "source-label", "proto", "result", "sort", "nested", "query", "status", "form", "reset", "path", "path-copy", "value-copy", "path-feedback"]) {
+  for (const id of ["source", "source-label", "format", "result", "sort", "nested", "query", "status", "form", "reset", "path", "path-copy", "value-copy", "path-feedback"]) {
     elements.set(`[data-id="json-${id}"]`, new Element());
   }
   const get = (id: string) => elements.get(`[data-id="json-${id}"]`)!;
+  get("format").value = "json";
   const dispose = initJSONTool({ querySelector: (selector: string) => elements.get(selector) } as unknown as HTMLElement);
   return { get, dispose };
 }
@@ -219,16 +221,16 @@ test("tab instances isolate options and pending queries, and disposal ignores la
   b.dispose();
 });
 
-test("jq receives converted Proto after nested expansion, with exact integers", async () => {
+test.each(["proto", "yaml"])("jq receives converted %s after nested expansion, with exact integers", async format => {
   const pending = mockQueries();
   const { get, dispose } = instance();
   try {
-    const source = 'params:\'{"id":3853832839514685587}\'';
+    const source = 'params: \'{"id":3853832839514685587}\'';
     get("source").value = source;
     get("query").value = ".params.id";
     get("nested").checked = true;
-    get("proto").checked = true;
-    get("proto").dispatchEvent(new Event("change"));
+    get("format").value = format;
+    get("format").dispatchEvent(new Event("change"));
     expect(pending[0]!.args).toEqual(['{\n  "params": {\n    "id": 3853832839514685587\n  }\n}', ".params.id"]);
     pending[0]!.resolve("3853832839514685587");
     await flush();

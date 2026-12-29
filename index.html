@@ -22,8 +22,8 @@
           >
             <span class="nav-icon" aria-hidden="true">{ }</span>JSON 格式化
           </button>
-          <button class="nav-item" data-tool="yaml" aria-controls="yaml-panel">
-            <span class="nav-icon" aria-hidden="true">⇄</span>JSON ↔ YAML
+          <button class="nav-item" data-tool="convert" aria-controls="convert-panel">
+            <span class="nav-icon" aria-hidden="true">→</span>JSON 转换
           </button>
           <button class="nav-item" data-tool="diff" aria-controls="diff-panel">
             <span class="nav-icon" aria-hidden="true">±</span>JSON Diff
@@ -74,15 +74,18 @@
           <section id="json-panel" class="tool-panel" aria-label="JSON 格式化">
             <form data-tab-template id="json-form" class="tool-form">
               <div class="settings-row">
-                <span class="setting-label">格式选项</span>
+                <label for="json-format" class="setting-label">输入格式</label>
+                <select id="json-format" data-persist>
+                  <option value="json">JSON</option>
+                  <option value="proto">Proto</option>
+                  <option value="yaml">YAML</option>
+                </select>
                 <div class="json-options">
                   <label
                     ><input id="json-sort" data-persist type="checkbox" />
                     按对象键排序</label
                   ><label
                     ><input id="json-nested" data-persist type="checkbox" /> 嵌套解析</label
-                  ><label
-                    ><input id="json-proto" data-persist type="checkbox" /> Proto → JSON</label
                   ><button id="json-reset" type="button" class="secondary">
                     重置选项
                   </button>
@@ -101,7 +104,9 @@
                 <summary>使用说明</summary>
                 <ul>
                   <li>jq 的输入为右侧的输出JSON; jq 输出的对象键会自动排序, 不受「按对象键排序」选项影响.</li>
-                  <li>格式选项在查询前生效. 取消勾选后会根据原文重新处理.</li>
+                  <li>Proto 和 YAML 先转为 JSON, 再应用格式选项和 jq 查询.</li>
+                  <li>仅支持单个 YAML 1.2 文档. 转换时忽略注释, 不支持循环引用, NaN 和 Infinity.</li>
+                  <li>YAML 键仅支持字符串和数字. 数字键按原文转为字符串, 转换后重名会报错.</li>
                   <li>嵌套解析会递归展开字符串中的 JSON 对象或数组.</li>
                 </ul>
               </details>
@@ -163,45 +168,39 @@
             </form>
           </section>
           <section
-            id="yaml-panel"
+            id="convert-panel"
             class="tool-panel"
-            aria-label="JSON 与 YAML 互转"
+            aria-label="JSON 转换"
             hidden
           >
-            <form data-tab-template id="yaml-form" class="tool-form">
+            <form data-tab-template id="convert-form" class="tool-form">
               <div class="settings-row">
-                <label for="yaml-direction" class="setting-label"
-                  >转换方向</label
-                ><select id="yaml-direction" data-persist>
-                  <option value="yaml-json">YAML → JSON</option>
-                  <option value="json-yaml">JSON → YAML</option></select
-                ><button id="yaml-swap" type="button" class="secondary">
-                  反向转换结果</button
+                <label for="convert-format" class="setting-label">输出格式</label>
+                <select id="convert-format" data-persist>
+                  <option value="yaml">YAML</option></select
                 ><button type="submit">转换</button>
               </div>
               <details class="help">
                 <summary>使用说明</summary>
                 <p>
-                  支持单个 YAML 1.2 文档, 保留数字精度和键顺序. YAML
-                  注释在转换为 JSON 后不保留. 仅支持字符串和数字键, 数字键按原文转为字符串, 转换后重名会报错. 不支持循环引用及 NaN /
-                  Infinity. 切换方向保留输入; “反向转换结果”将输出作为新的输入.
+                  转为 YAML 时保留数字精度和键顺序. 如需将 YAML 转为 JSON, 请在「JSON 格式化」中选择 YAML 输入格式.
                 </p>
               </details>
               <div class="editors">
                 <div class="editor">
-                  <label id="yaml-source-label" for="yaml-source"
-                    >输入 YAML</label
+                  <label id="convert-source-label" for="convert-source"
+                    >输入 JSON</label
                   ><textarea
-                    id="yaml-source" data-persist
+                    id="convert-source" data-persist
                     spellcheck="false"
-                    placeholder="粘贴 YAML..."
+                    placeholder="粘贴 JSON..."
                   ></textarea>
                 </div>
                 <div class="editor">
-                  <label id="yaml-result-label" for="yaml-result"
-                    >输出 JSON</label
+                  <label id="convert-result-label" for="convert-result"
+                    >输出 YAML</label
                   ><textarea
-                    id="yaml-result"
+                    id="convert-result" data-language="yaml"
                     readonly
                     spellcheck="false"
                     placeholder="转换结果显示在这里"
@@ -209,7 +208,7 @@
                 </div>
               </div>
               <p
-                id="yaml-status"
+                id="convert-status"
                 class="status"
                 role="status"
                 aria-live="polite"

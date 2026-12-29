@@ -25,28 +25,27 @@ test("restores open tabs and raw inputs, starting on the first tool and tab", as
   await json.getByRole("button", { name: "关闭 Tab 3" }).click();
   expect(await page.evaluate(() => sessionStorage.getItem("workspace"))).toBeNull();
   await expect(tabs.last()).toHaveAttribute("aria-selected", "true");
-  await page.locator('[data-tool="yaml"]').click();
-  await page.locator("#yaml-direction-1").selectOption("json-yaml");
-  await page.locator("#yaml-source-1").fill('{"key":123}');
+  await page.locator('[data-tool="convert"]').click();
+  await page.locator("#convert-source-1").fill('{"key":123}');
   await page.clock.runFor(1200);
   expect(await page.evaluate(() => sessionStorage.getItem("workspace"))).toBeNull();
   await simulateExit(page);
   expect(await page.evaluate(() => sessionStorage.getItem("workspace"))).not.toContain("discard");
   const snapshot = await page.evaluate(() => JSON.parse(sessionStorage.getItem("workspace")!));
-  expect(Object.keys(snapshot).sort()).toEqual(["diff", "json", "mermaid", "url", "yaml"]);
+  expect(Object.keys(snapshot).sort()).toEqual(["convert", "diff", "json", "mermaid", "url"]);
   expect(snapshot.json.map((tab: { name: string }) => tab.name)).toEqual([tabName, "Tab 2"]);
   await page.reload();
   await expect(json).toBeVisible();
   await expect(tabs.first()).toHaveAttribute("title", tabName);
   await expect(tabs.first()).toHaveAttribute("aria-selected", "true");
-  await expect(page.locator("#yaml-source-1")).toHaveCount(0);
+  await expect(page.locator("#convert-source-1")).toHaveCount(0);
   await expect(page.locator("#json-source-2")).toHaveCount(0);
-  // Exit again without visiting YAML or the second JSON tab.
+  // Exit again without visiting the converter or the second JSON tab.
   await simulateExit(page);
   await page.reload();
-  await page.locator('[data-tool="yaml"]').click();
-  await expect(page.locator("#yaml-direction-1")).toHaveValue("json-yaml");
-  await expect(page.locator("#yaml-result-1")).toHaveValue(/"key": 123/);
+  await page.locator('[data-tool="convert"]').click();
+  await expect(page.locator("#convert-format-1")).toHaveValue("yaml");
+  await expect(page.locator("#convert-result-1")).toHaveValue(/"key": 123/);
   await page.locator('[data-tool="json"]').click();
   await expect(tabs).toHaveText([tabName, "Tab 2"]);
   await expect(tabs.first()).toHaveAttribute("aria-selected", "true");
@@ -105,4 +104,25 @@ test("corrupt cache falls back to a blank workspace and resets persist", async (
   await page.reload();
   await expect(page.locator("#json-panel")).toBeVisible();
   await expect(page.locator("#json-result-1")).toHaveValue('{\n  "key": 42\n}');
+});
+
+test("migrates Proto and both YAML directions before saving unvisited tabs", async ({ page }) => {
+  await page.evaluate(() => sessionStorage.setItem("workspace", JSON.stringify({
+    json: [{ name: "log", fields: { "json-proto": true, "json-source": "id:42" } }],
+    yaml: [
+      { name: "config", fields: { "yaml-direction": "yaml-json", "yaml-source": "x: 3" } },
+      { name: "export", fields: { "yaml-direction": "json-yaml", "yaml-source": '{"x":4}' } },
+    ],
+  })));
+  await page.reload();
+  await simulateExit(page);
+  await page.reload();
+  await expect(page.locator("#json-format-1")).toHaveValue("proto");
+  await expect(page.locator("#json-result-1")).toHaveValue(/"id": 42/);
+  await page.getByRole("tab", { name: "config" }).click();
+  await expect(page.locator("#json-format-2")).toHaveValue("yaml");
+  await expect(page.locator("#json-result-2")).toHaveValue(/"x": 3/);
+  await page.locator('[data-tool="convert"]').click();
+  await expect(page.getByRole("tab", { name: "export" })).toBeVisible();
+  await expect(page.locator("#convert-result-1")).toHaveValue(/"x": 4/);
 });

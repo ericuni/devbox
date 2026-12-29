@@ -4,8 +4,8 @@ A macOS developer toolkit built with Go, TypeScript, Vite, and MyGo.
 
 ## Tools
 
-- **JSON formatter** — Format and fold JSON, sort keys, expand nested JSON, convert Protobuf logs without a schema, and run [jq queries](https://github.com/itchyny/gojq). With the query empty, select a field or right-click a row in the folded view to copy its jq path or value. Editing the input or query, resetting options, or closing the tab cancels its running jq query.
-- **JSON ↔ YAML** — Convert in either direction while preserving numeric precision and key order.
+- **JSON formatter** — Format and fold JSON, sort keys, expand nested JSON, read YAML or schema-free Protobuf logs, and run [jq queries](https://github.com/itchyny/gojq). With the query empty, select a field or right-click a row in the folded view to copy its jq path or value. Editing the input or query, resetting options, or closing the tab cancels its running jq query.
+- **JSON converter** — Export JSON as YAML while preserving numeric precision and key order.
 - **JSON Diff** — Compare objects by key and arrays by index. Each difference includes a jq path and both values.
 - **URL parser** — Inspect URLs and custom schemes, filter query parameters, and export them as JSON.
 - **Mermaid** — Preview diagrams from Mermaid or Markdown and export them as SVG or PNG.
@@ -16,7 +16,7 @@ A macOS developer toolkit built with Go, TypeScript, Vite, and MyGo.
 Click **打开文件**, press **⌘O**, or drop files onto the window. In Finder, choose **Open With → devbox** or drop files onto the Dock icon.
 
 - Open two JSON files together to compare them in JSON Diff. Use the swap button to reverse the sides.
-- Other selections open one named tab per file. JSON opens in the formatter, YAML (`.yaml`, `.yml`) in YAML → JSON, and Mermaid (`.mmd`, `.mermaid`) or Markdown (`.md`, `.markdown`) in the Mermaid preview.
+- Other selections open one named tab per file. JSON and YAML (`.yaml`, `.yml`) open in the formatter with the matching input format, and Mermaid (`.mmd`, `.mermaid`) or Markdown (`.md`, `.markdown`) in the Mermaid preview.
 
 Use UTF-8 files. Devbox imports a copy into the workspace and never writes changes back to the source file.
 
