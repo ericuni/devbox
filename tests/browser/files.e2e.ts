@@ -39,9 +39,10 @@ test("dropping mixed files routes each supported file and reports errors", async
   await expect(page.getByRole("alert")).toContainText("bad.bin");
   await expect(page.getByRole("tab", { name: "graph", exact: true })).toHaveAttribute("aria-selected", "true");
   await expect(page.locator("#mermaid-source-2")).toHaveValue("graph TD\n A-->B");
-  await page.locator('[data-tool="yaml"]').click();
+  await page.locator('[data-tool="json"]').click();
   await expect(page.getByRole("tab", { name: "config", exact: true })).toHaveAttribute("aria-selected", "true");
-  await expect(page.locator("#yaml-result-2")).toHaveValue(/"x": 3/);
+  await expect(page.locator("#json-format-2")).toHaveValue("yaml");
+  await expect(page.locator("#json-result-2")).toHaveValue(/"x": 3/);
   await expect(page.locator("#json-source-1")).toHaveValue("");
 });
 

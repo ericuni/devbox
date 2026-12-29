@@ -21,11 +21,28 @@ export async function loadWorkspace(): Promise<Workspace> {
         if (typeof tab?.name !== "string" || !tab.fields || typeof tab.fields !== "object") return {};
       }
     }
+    migrateJSONTabs(state);
     return state;
   } catch (error) {
     console.warn("Cannot restore workspace", error);
     return {};
   }
+}
+
+function migrateJSONTabs(state: Workspace) {
+  for (const { fields } of state.json ?? []) {
+    if (fields["json-proto"] === true) fields["json-format"] = "proto";
+    delete fields["json-proto"];
+  }
+  for (const { name, fields } of state.yaml ?? []) {
+    const source = fields["yaml-source"] ?? "";
+    if (fields["yaml-direction"] === "json-yaml") {
+      (state.convert ??= []).push({ name, fields: { "convert-source": source, "convert-format": "yaml" } });
+    } else if (source || name !== "Tab 1") {
+      (state.json ??= []).push({ name, fields: { "json-source": source, "json-format": "yaml" } });
+    }
+  }
+  delete state.yaml;
 }
 
 type Field = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;

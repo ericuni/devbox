@@ -1,7 +1,8 @@
 import { isMyGo } from "mygo-runtime";
 import { createCopyFeedback } from "../../lib/copy-feedback";
 import { toolElements } from "../../app/tool-template";
-import { setEditorValue } from "../../editor/editor-value";
+import { yamlToJSON } from "../../lib/json/json-yaml";
+import { refreshEditor, setEditorValue } from "../../editor/editor-value";
 import { JSONTool } from "../../mygo";
 import { formatJSON } from "../../lib/json/json-format";
 import { createJSONSelectionResolver } from "../../lib/json/json-path";
@@ -18,7 +19,7 @@ export function initJSONTool(root: HTMLElement) {
   const required = toolElements(root, "json");
   const source = required<HTMLTextAreaElement>("source");
   const sourceLabel = required("source-label");
-  const proto = required<HTMLInputElement>("proto");
+  const format = required<HTMLSelectElement>("format");
   const result = required<HTMLTextAreaElement>("result");
   const sortKeys = required<HTMLInputElement>("sort");
   const nested = required<HTMLInputElement>("nested");
@@ -99,7 +100,12 @@ export function initJSONTool(root: HTMLElement) {
     cancelPending();
     setEditorValue(result, "");
     status.classList.remove("error");
-    const type = proto.checked ? "Proto" : "JSON";
+    const type = format.value === "proto" ? "Proto" : format.value.toUpperCase();
+    const language = format.value === "yaml" ? "yaml" : "json";
+    if (source.dataset.language !== language) {
+      source.dataset.language = language;
+      refreshEditor(source);
+    }
     sourceLabel.textContent = "输入 " + type;
     source.placeholder = "粘贴 " + type + "...";
     if (!source.value.trim()) {
@@ -110,7 +116,9 @@ export function initJSONTool(root: HTMLElement) {
     const request = query.value ? new AbortController() : undefined;
     activeQuery = request;
     try {
-      const json = proto.checked ? protoToJSON(source.value) : source.value;
+      let json = source.value;
+      if (format.value === "proto") json = protoToJSON(json);
+      if (format.value === "yaml") json = yamlToJSON(json);
       const formatted = formatJSON(json, sortKeys.checked, nested.checked);
       const output = request ? await JSONTool.query.with({ signal: request.signal })(formatted, query.value) : formatted;
       if (request?.signal.aborted) return;
@@ -140,16 +148,16 @@ export function initJSONTool(root: HTMLElement) {
       timer = setTimeout(() => void render(), 350);
     });
   }
-  for (const checkbox of [sortKeys, nested, proto]) {
-    checkbox.addEventListener("change", () => void render());
+  for (const option of [sortKeys, nested, format]) {
+    option.addEventListener("change", () => void render());
   }
   reset.addEventListener("click", () => {
-    proto.checked = false;
+    format.value = "json";
     sortKeys.checked = false;
     nested.checked = false;
     query.value = "";
     void render();
   });
-  if (source.value || proto.checked) void render();
+  if (source.value || format.value !== "json") void render();
   return cancelPending;
 }

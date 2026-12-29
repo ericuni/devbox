@@ -1,18 +1,18 @@
 import { expect, test } from "bun:test";
-import { jsonToYAML, yamlToJSON } from "../src/tools/yaml/json-yaml";
+import { jsonToYAML, yamlToJSON } from "../src/lib/json/json-yaml";
 import { formatJSON } from "../src/lib/json/json-format";
 
 test("round trips nested JSON, strings, empty containers and numeric key order", () => {
   const source = '{"z":[true,null,{},[],"yes","a\\nb"],"10":10,"2":2,"__proto__":"safe"}';
   const yaml = jsonToYAML(source);
   expect(yaml).toContain('"z":\n  - true');
-  expect(yamlToJSON(yaml)).toBe(formatJSON(source));
+  expect(formatJSON(yamlToJSON(yaml))).toBe(formatJSON(source));
 });
 
 test("preserves big integers and high precision decimal/exponent literals", () => {
   const source = '{"big":900719925474099312345,"decimal":1.234567890123456789,"exp":1e400}';
-  expect(yamlToJSON(jsonToYAML(source))).toBe(formatJSON(source));
-  expect(yamlToJSON('x: +.1234567890123456789\ny: 001\nz: 1.\nn: -.5\nh: 0xff')).toBe(formatJSON('{"x":0.1234567890123456789,"y":1,"z":1.0,"n":-0.5,"h":255}'));
+  expect(formatJSON(yamlToJSON(jsonToYAML(source)))).toBe(formatJSON(source));
+  expect(formatJSON(yamlToJSON('x: +.1234567890123456789\ny: 001\nz: 1.\nn: -.5\nh: 0xff'))).toBe(formatJSON('{"x":0.1234567890123456789,"y":1,"z":1.0,"n":-0.5,"h":255}'));
 });
 
 test("converts numeric YAML keys to strings without changing numeric values", () => {
@@ -22,14 +22,14 @@ test("converts numeric YAML keys to strings without changing numeric values", ()
       - 12345
     1043913323592756:
       - 3709073850378732`;
-  expect(yamlToJSON(yaml)).toBe(formatJSON('{"live":{"uid_to_douyin_uids":{"123456":[12345],"1043913323592756":[3709073850378732]}}}'));
-  expect(yamlToJSON('900719925474099312345: 1\n001: 2\n1.234567890123456789: 3'))
+  expect(formatJSON(yamlToJSON(yaml))).toBe(formatJSON('{"live":{"uid_to_douyin_uids":{"123456":[12345],"1043913323592756":[3709073850378732]}}}'));
+  expect(formatJSON(yamlToJSON('900719925474099312345: 1\n001: 2\n1.234567890123456789: 3')))
     .toBe(formatJSON('{"900719925474099312345":1,"001":2,"1.234567890123456789":3}'));
 });
 
 test("checks for duplicate converted keys within each mapping", () => {
   expect(() => yamlToJSON('nested:\n  123: a\n  "123": b')).toThrow('重复键 "123"');
-  expect(yamlToJSON('"123": {123: 1}')).toBe(formatJSON('{"123":{"123":1}}'));
+  expect(formatJSON(yamlToJSON('"123": {123: 1}'))).toBe(formatJSON('{"123":{"123":1}}'));
 });
 
 test("parses YAML comments, block strings and aliases", () => {

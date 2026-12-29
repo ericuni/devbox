@@ -7,7 +7,7 @@ function tabName(name: string) {
   return dot > 0 ? name.slice(0, dot) : name;
 }
 
-function toolFor(name: string) {
+function fileType(name: string) {
   const ext = name.slice(name.lastIndexOf(".")).toLowerCase();
   switch (ext) {
     case ".json": return "json";
@@ -18,7 +18,7 @@ function toolFor(name: string) {
 
 async function readFile(file: File): Promise<OpenedFile> {
   const name = file.name;
-  if (!toolFor(name)) return { name, text: "", error: "不支持的文件类型" };
+  if (!fileType(name)) return { name, text: "", error: "不支持的文件类型" };
   try {
     const text = new TextDecoder("utf-8", { fatal: true }).decode(await file.arrayBuffer());
     return { name, text, error: "" };
@@ -38,7 +38,7 @@ export function initOpenFiles(open: (tool: string, tab: SavedTab) => void) {
   function openBatch(files: OpenedFile[]) {
     const failed = files.filter(file => file.error);
     showError(failed.map(file => `${file.name}：${file.error}`).join("；"));
-    if (files.length === 2 && !failed.length && files.every(file => toolFor(file.name) === "json")) {
+    if (files.length === 2 && !failed.length && files.every(file => fileType(file.name) === "json")) {
       const left = files[0]!, right = files[1]!;
       open("diff", {
         name: `${tabName(left.name)} ↔ ${tabName(right.name)}`,
@@ -47,8 +47,11 @@ export function initOpenFiles(open: (tool: string, tab: SavedTab) => void) {
       return;
     }
     for (const file of files) {
-      const tool = toolFor(file.name);
-      if (tool && !file.error) open(tool, { name: tabName(file.name), fields: { [`${tool}-source`]: file.text } });
+      const type = fileType(file.name);
+      if (!type || file.error) continue;
+      const name = tabName(file.name);
+      if (type === "mermaid") open("mermaid", { name, fields: { "mermaid-source": file.text } });
+      else open("json", { name, fields: { "json-source": file.text, "json-format": type } });
     }
   }
 

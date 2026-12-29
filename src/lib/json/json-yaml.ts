@@ -1,8 +1,6 @@
 import type { Node as JSONNode } from "jsonc-parser";
 import { isAlias, isMap, isScalar, isSeq, parseDocument } from "yaml";
-import { formatJSON, parseJSON } from "../../lib/json/json-format";
-
-export type ConversionDirection = "json-yaml" | "yaml-json";
+import { parseJSON } from "./json-format";
 
 export function jsonToYAML(source: string): string {
   const root = parseJSON(source);
@@ -79,9 +77,5 @@ export function yamlToJSON(source: string): string {
       throw new Error("此 YAML 类型无法转换为 JSON");
     } finally { active.delete(node); }
   }
-  return formatJSON(render(doc.contents, 0));
-}
-
-export function convertJSONYAML(source: string, direction: ConversionDirection): string {
-  return direction === "json-yaml" ? jsonToYAML(source) : yamlToJSON(source);
+  return render(doc.contents, 0);
 }
