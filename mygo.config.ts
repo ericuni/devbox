@@ -3,7 +3,7 @@ import { defineConfig } from "mygo-cli";
 export default defineConfig({
   name: "devbox",
   identifier: "com.example.devbox",
-  version: "0.1.3",
+  version: "0.1.4",
   fileAssociations: [
     { ext: ["json"], name: "JSON", mimeType: "application/json", role: "Viewer" },
     { ext: ["yaml", "yml"], name: "YAML", mimeType: "application/yaml", role: "Viewer" },
